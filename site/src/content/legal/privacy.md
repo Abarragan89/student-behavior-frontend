@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
 description: 'How TeachForFree handles teacher and student information: what we collect, how we protect it, Google Classroom data, and how to delete it.'
-updated: 2026-11-15
+updated: 2026-11-29
 # Open items. YAML comments never reach the page, and they don't trip the
 # "[TODO" draft guard in LegalLayout.astro, so the site still deploys.
 # Full list: docs/compliance/remaining-checklist.md.
@@ -61,7 +61,7 @@ This policy covers the TeachForFree website, the installed app (the version you 
 - A mark records which student, which class, which kind of mark, and when. You can add a short note to any mark to say what happened.
 - Families can choose or change their parent conference time with a code on a printed notice. Other families never see which student has which time, and we don't collect anything about parents.
 - Google Classroom is optional. We only read your classes and rosters, and only when you ask. We never store student email addresses.
-- You can delete marks, students, and classes yourself, and you can ask us to delete your whole account at any time.
+- You can delete marks, students, classes, and your whole account yourself, and download a copy of everything in it. An account nobody uses for 24 months is deleted.
 
 ## What we collect
 
@@ -72,6 +72,9 @@ You sign in with your Google account. We ask Google only for basic sign-in infor
 - your name and email address, which we update from Google each time you sign in
 - Google's ID for your account, so we recognize you next time
 - your account type (teacher or administrator) and when you joined
+- the last day you used TeachForFree, so we know which accounts aren't used any more
+- when you told us your school allows you to use TeachForFree with your students, if you did
+- when you asked to delete your account, if you did, and when we last warned you it would be deleted for not being used
 
 We never see your Google password, and we don't store your Google profile photo.
 
@@ -131,9 +134,9 @@ See [Google user data](#google-user-data) below.
 
 - **Sign-in cookies.** See [Cookies](#cookies).
 - **Your time zone,** which the app sends so marks are counted on the right days.
-- **IP addresses.** To stop abuse, our server keeps short-lived counters of how many requests come in. Sign-in pages, substitute links, and conference codes are counted by IP address. Everything else is counted by account. The counters delete themselves once they're no longer needed: within about a minute for IP addresses, and within an hour at most for accounts. If a request is refused for going over a limit, our server log records the IP address or account it came from.
+- **IP addresses.** To stop abuse, our server keeps short-lived counters of how many requests come in. Sign-in pages, substitute links, and conference codes are counted by IP address. Everything else is counted by account. The counters delete themselves once they're no longer needed: within about a minute for IP addresses, and within an hour at most for accounts. If a request is refused for going over a limit, our server log records the IP address or account it came from. If a sign-in doesn't go through, the log records the reason and the IP address, not who was signing in.
 - **Server logs.** Our server logs events like sign-ins, sign-outs, and errors, along with your account's internal ID. We don't write student names or lesson plan text to our logs.
-- **A record of access.** We keep a record of who opens or changes student records: which account (or which substitute link or family code), which class or student, what they did, and when. It holds IDs, not names or text, and it's kept for one year. A teacher, and their school's administrators, can see it on each student's page, so they can answer a family who asks who has seen their child's records.
+- **A record of access.** We keep a record of who opens or changes student records: which account (or which substitute link or family code), which class or student, what they did (including downloading a copy), and when. It holds IDs, not names or text, and it's kept for one year. A teacher, and their school's administrators, can see it on each student's page, so they can answer a family who asks who has seen their child's records.
 - **Our providers.** Like any website, Cloudflare and our hosting provider handle IP addresses and basic request details (such as browser type) to deliver and protect the site.
 
 We don't use analytics tools, advertising networks, tracking pixels, or session recording.
@@ -169,7 +172,7 @@ We don't ask for student email addresses, coursework, grades, or anything else i
 ### How we use it
 
 - When you open the import screen, we fetch the active classes you teach (name, section, and number of students) so you can pick one. This list isn't saved.
-- When you import a class, we save its name and section, its Google Classroom ID, and each student's name and Google ID. Student names are encrypted. Google student IDs are saved only as a keyed hash, a scrambled fingerprint that lets us recognize the same student if you import again, without keeping the real ID.
+- When you import a class, we ask Google only for each student's name and Google ID. We save the class's name and section, its Google Classroom ID, and those. Student names are encrypted. Google student IDs are saved only as a keyed hash, a scrambled fingerprint that lets us recognize the same student if you import again, without keeping the real ID.
 - We contact Google Classroom only when you open the import screen or import a class. Importing again adds new students. It doesn't change or remove the students you already have.
 
 ### How we store it
@@ -205,7 +208,7 @@ Student information in TeachForFree comes from teachers, either typed in or impo
 
 - **FERPA.** When student information comes from a student's education records, we handle it as a "school official" acting for the school. We use it only to provide TeachForFree for the school's educational purposes, and we don't share it except as this policy describes, as the school directs, or as the law requires.
 - **COPPA.** TeachForFree isn't directed to children. Where COPPA applies to students under 13, we rely on the school, or the teacher acting for the school, to authorize this educational use on parents' behalf. We use that information only for the school's purposes, never for any commercial purpose.
-- **Teachers:** please check your school's or district's rules before adding student information, and add only what you need.
+- **Teachers:** please check your school's or district's rules before adding student information, and add only what you need. Before the first student in a class of your own, we ask you to confirm that your school allows you to use TeachForFree with your students, and we keep when you did. Teachers who already have students are asked when they open their class. A school's classes are covered by the school.
 
 Our commitments for student information:
 
@@ -311,7 +314,7 @@ We share information only with service providers that help us run TeachForFree. 
 - **Cloudflare** delivers the site and protects it from attacks. All traffic between your device and TeachForFree passes through Cloudflare.
 - **Google** provides sign-in, and Google Classroom if you connect it.
 - **Hetzner** runs the server for the app, our database, and the rate-limit counters, on servers in the United States. Encrypted information stays encrypted there.
-- **Resend** sends school calendar emails: invites, changes, cancellations, and reminders. For each email it gets the person's email address, their first name, the school's name, and the event's title, date, time, location, and notes, and it keeps delivery records under its own policy.
+- **Resend** sends school calendar emails: invites, changes, cancellations, and reminders. For each email it gets the person's email address, their first name, the school's name, and the event's title, date, time, location, and notes, and it keeps delivery records under its own policy. It also sends emails about your own account: that it will be deleted because it hasn't been used, or because you asked. For those it gets your email address and first name.
 - **Apple, Google, Mozilla, and Microsoft** deliver notifications to devices that have them turned on, through the push service of that device's browser. Each reminder is encrypted for your device before it leaves our server, so they can't read it. They see only that a message is going to that device.
 
 We may also share information:
@@ -345,7 +348,7 @@ If an account is misused, we can turn it off: it can't sign in, every session en
 
 ## Keeping and deleting data
 
-We keep your account and everything you've added until you delete it or ask us to. Parent conferences are the exception: they're deleted automatically (see [Automatic cleanup](#automatic-cleanup)).
+We keep your account and everything you've added until you delete it, or until nobody has used the account for 24 months (see [Accounts nobody uses](#accounts-nobody-uses)). Parent conferences are deleted sooner, automatically (see [Automatic cleanup](#automatic-cleanup)).
 
 ### Deleting things yourself
 
@@ -376,7 +379,13 @@ We keep your account and everything you've added until you delete it or ask us t
 
 ### Deleting your account
 
-There isn't a delete button yet. Email [a.barragan.89@gmail.com](mailto:a.barragan.89@gmail.com) from the address you sign in with, and we'll delete your account and everything in it: classes, students, marks, mark types, groups, lesson plans and templates, substitute links, parent conferences, co-teacher connections, notification setups, your school membership, and your Google Classroom connection. A school's staff list and calendar belong to the school, so they stay. If you're in a school, your school's classes stay with the school for 30 days, as when you leave, and then they're deleted; until then the school sees your name on them, but your email is removed and the account can't be signed in to. We'll let you know when it's done.
+Choose **Delete account** on your Account page. You're signed out everywhere right away, your substitute links, conference codes, and co-teachers stop working, and we email you in case it wasn't you. For 7 days nothing is deleted, and signing in again cancels it. (We keep no backups, so this is the only way back.) After 7 days, we delete your account and everything in it: classes, students, marks, mark types, groups, lesson plans and templates, substitute links, parent conferences, co-teacher connections, notification setups, your school membership, and your Google Classroom connection. A school's staff list and calendar belong to the school, so they stay. If you're in a school, your school's classes stay with the school for 30 days, as when you leave, and then they're deleted; until then the school sees your name on them, but your email is removed and the account can't be signed in to. We also cancel TeachForFree's access to your Google Classroom at Google.
+
+Can't sign in? Email [a.barragan.89@gmail.com](mailto:a.barragan.89@gmail.com) from the address you sign in with, and we'll delete it for you and tell you when it's done.
+
+### Accounts nobody uses
+
+So that student information isn't kept longer than it's needed, we delete a teacher's account that nobody has used for 24 months. At least 30 days before, we email the address you sign in with. Signing in once keeps the account, and starts the 24 months again. We don't do this to accounts in a school, to accounts we've turned off, or while a co-teacher still uses your classes.
 
 ### No backups
 
@@ -387,7 +396,7 @@ Our server also keeps logs of events like sign-ins and errors. They never contai
 ## Your choices and rights
 
 - **See and fix your information:** everything you've added is in the app. You can rename students and classes, edit lesson plans, and delete marks.
-- **Get a copy:** email us and we'll send you a copy of your data.
+- **Get a copy:** Account → Download your data makes a copy of everything in your account, and Download on a student's page makes a copy of that student's record. They're spreadsheet files, and they aren't encrypted, so keep them somewhere your school allows.
 - **Delete:** see [Keeping and deleting data](#keeping-and-deleting-data).
 - **Sign out everywhere:** if you lose a phone or stay signed in on a shared computer, Account → Sign out everywhere ends every session at once, on every device, and stops reminders on all of them. A device that saved your class list erases it the next time it goes online.
 

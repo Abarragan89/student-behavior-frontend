@@ -33,6 +33,7 @@ import {
   schoolQueryOptions,
   setMySchool,
 } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import type { SchoolDetail } from '#/lib/school'
 
 /**
@@ -83,7 +84,7 @@ export function LeaveDialog({
   open,
   schoolName,
   onClose,
-  description = `You keep your account and your own classes. The school’s classes stay with ${schoolName}: they leave your account now, and the school deletes them within ${HELD_CLASS_DAYS} days. To join again, ask your administrator for a new link.`,
+  description = `You keep your account and your own classes. The school’s classes stay with ${schoolName}: they leave your account now, and the school deletes them within ${HELD_CLASS_DAYS} days. ${SCHOOL_SIGNUPS_OPEN ? 'To join again, ask your administrator for a new link.' : 'You can’t join again for now: joining schools is turned off.'}`,
 }: {
   open: boolean
   schoolName: string

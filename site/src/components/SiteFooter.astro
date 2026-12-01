@@ -1,9 +1,9 @@
 ---
-import { FAQ_PAGE, FEATURE_PAGES, LEGAL_PAGES, SCHOOLS_PAGE } from '../nav'
+import { FAQ_PAGE, FEATURE_PAGES, LEGAL_PAGES, SCHOOL_PAGES } from '../nav'
 
 const year = new Date().getFullYear()
 const groups = [
-  { title: 'TeachForFree', links: [...FEATURE_PAGES, SCHOOLS_PAGE, FAQ_PAGE] },
+  { title: 'TeachForFree', links: [...FEATURE_PAGES, ...SCHOOL_PAGES, FAQ_PAGE] },
   { title: 'Legal', links: LEGAL_PAGES },
 ]
 ---

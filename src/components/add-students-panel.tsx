@@ -1,21 +1,29 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FieldSeparator } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
-import type { OpenClassroom } from '#/lib/auth'
+import type { Me, OpenClassroom } from '#/lib/auth'
 import { classroomStatusQueryOptions } from '#/lib/classroom'
+import { needsSchoolPermission } from '#/lib/school-permission'
 import AddStudentsForm from '#/components/forms/add-students-form'
 import { ConnectClassroomButton } from '#/components/connect-classroom-button'
 import { ConnectNoticeAlert } from '#/components/classroom-connect-notice'
 import type { ConnectNotice } from '#/components/classroom-connect-notice'
 import { GoogleClassCards } from '#/components/google-class-cards'
+import {
+  SchoolPermissionForm,
+  SchoolPermissionOwnerNote,
+} from '#/components/school-permission'
 
 /**
  * The Add Students dialog's content: type names in, or bring a class in from
  * Google Classroom underneath (or connect it first). A co-teacher in another
  * teacher's space types names only: Google Classroom is the owner's account.
+ * Before the first student in a class of their own, the teacher confirms
+ * their school allows it.
  */
 export function AddStudentsPanel({
+  me,
   classroom,
   google = true,
   notice,
@@ -23,6 +31,7 @@ export function AddStudentsPanel({
   onAdded,
   onImported,
 }: {
+  me: Me
   /** The open class: typed names are added to it. */
   classroom: OpenClassroom
   /** Offer Google Classroom import. */
@@ -38,6 +47,21 @@ export function AddStudentsPanel({
   const connectHeadingId = useId()
   // Loaded ahead by the Classes page; on other pages this is its first load.
   const status = useQuery({ ...classroomStatusQueryOptions, enabled: google })
+
+  // Set when the server asks for it anyway (importing into a class of their
+  // own while a school's class is open).
+  const [asked, setAsked] = useState(false)
+  if (
+    needsSchoolPermission(me) ||
+    (asked && me.school_permission?.confirmed === false)
+  ) {
+    return me.acting_for ? (
+      <SchoolPermissionOwnerNote ownerName={me.acting_for.name} />
+    ) : (
+      <SchoolPermissionForm />
+    )
+  }
+  const onNeedPermission = () => setAsked(true)
 
   if (!google) {
     return <AddStudentsForm classroomId={classroom.id} onSuccess={onAdded} />
@@ -60,6 +84,7 @@ export function AddStudentsPanel({
         {status.data?.connected ? (
           <GoogleClassCards
             openCourseId={classroom.google_course_id}
+            onNeedPermission={onNeedPermission}
             onImported={onImported}
           />
         ) : status.isPending ? (

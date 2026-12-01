@@ -259,6 +259,15 @@ function Accept({
         />
       )
     }
+    if (error?.reason === 'signups_closed') {
+      return (
+        <ProblemText
+          title={finishedTitle('closed')}
+          text={CLOSED_TEXT}
+          action={<ContinueLink />}
+        />
+      )
+    }
     if (error?.status === 404) {
       return (
         <ProblemText
@@ -305,17 +314,40 @@ function finishedTitle(status: string | undefined) {
       return 'This join link is full'
     case 'revoked':
       return 'This join link was turned off'
+    case 'closed':
+      return 'School accounts aren’t open yet'
   }
   return 'This join link doesn’t work anymore'
 }
 
-/** The link expired, filled up or was turned off. */
+const CLOSED_TEXT =
+  'Nobody can join a school right now. Everything for teachers works without one.'
+
+/** To the app as a teacher: Classes, or signing in first. */
+function ContinueLink() {
+  return (
+    <Link
+      to="/classes"
+      className={cn(buttonVariants(), 'h-11 rounded-lg font-bold')}
+    >
+      Continue to TeachForFree
+    </Link>
+  )
+}
+
+/** The link expired, filled up or was turned off, or sign-ups are closed. */
 function Finished({ link }: { link: JoinPreview }) {
+  // Or signing in would keep coming back here.
+  const closed = link.status === 'closed'
+  useEffect(() => {
+    if (closed) forgetJoin()
+  }, [closed])
   const ask = link.admin_name
     ? `Ask ${link.admin_name} for a new link.`
     : 'Ask your administrator for a new link.'
-  const text =
-    link.status === 'expired'
+  const text = closed
+    ? CLOSED_TEXT
+    : link.status === 'expired'
       ? `It worked until ${formatLongDate(link.expires_at)}. ${ask}`
       : link.status === 'full'
         ? `Everyone it was made for has joined. ${ask}`
@@ -325,6 +357,7 @@ function Finished({ link }: { link: JoinPreview }) {
       icon={link.status === 'expired' ? Clock : UserRoundX}
       title={finishedTitle(link.status)}
       text={text}
+      action={closed ? <ContinueLink /> : undefined}
     />
   )
 }

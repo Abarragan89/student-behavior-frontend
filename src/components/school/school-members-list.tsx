@@ -33,7 +33,12 @@ import {
   removeSchoolMember,
   schoolQueryOptions,
 } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import type { SchoolDetail, SchoolMember } from '#/lib/school'
+
+const ADD_BACK = SCHOOL_SIGNUPS_OPEN
+  ? 'To add them back, send them a join link.'
+  : 'You can’t add them back for now: joining schools is turned off.'
 
 /**
  * Who's joined: the administrators first, then the teachers. Each person
@@ -235,8 +240,8 @@ function RemoveMemberDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {shown?.role === 'admin'
-              ? 'They stop being an administrator and keep their TeachForFree account. To add them back, send them a join link.'
-              : `They keep their TeachForFree account and their own classes. Their school classes leave their account and stay with the school for ${HELD_CLASS_DAYS} days, for you to view or print, then they’re deleted. To add them back, send them a join link.`}
+              ? `They stop being an administrator and keep their TeachForFree account. ${ADD_BACK}`
+              : `They keep their TeachForFree account and their own classes. Their school classes leave their account and stay with the school for ${HELD_CLASS_DAYS} days, for you to view or print, then they’re deleted. ${ADD_BACK}`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

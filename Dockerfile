@@ -18,13 +18,15 @@ ENV VITE_API_URL=${VITE_API_URL}
 
 ENV ASTRO_TELEMETRY_DISABLED=1
 RUN npm run build
+# The headers pages are sent with, for this build's own inline scripts.
+RUN node scripts/security-headers.mjs > /app/security-headers.conf
 
 # ---- Runtime stage: serve the static files with nginx (runs as non-root) ----
 FROM nginxinc/nginx-unprivileged:stable-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 # Not in conf.d/: nginx loads everything there on its own.
-COPY nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --from=build /app/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 3000

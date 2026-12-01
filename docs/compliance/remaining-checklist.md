@@ -1,6 +1,6 @@
 # Remaining compliance checklist
 
-Only what's still open as of 2026-11-16. Evidence for each item is in [audit.md](audit.md) (findings F1-F18). The agreement draft is [student-data-privacy-agreement.md](../legal/student-data-privacy-agreement.md). How to run `useradmin` is in [useradmin.md](../useradmin.md).
+Only what's still open as of 2026-11-30. For the big picture, start with [compliance-checklist.md](compliance-checklist.md). Evidence for each item is in [audit.md](audit.md) (findings F1-F18). The agreement draft is [student-data-privacy-agreement.md](../legal/student-data-privacy-agreement.md). How to run `useradmin` is in [useradmin.md](../useradmin.md).
 
 On 2026-11-16 this list was compared with [district-readiness-playbook.md](district-readiness-playbook.md), written for another app (Math Fact Missions). Items added from it are marked *(playbook …)*, with the playbook's row number (#N) or section number. What the playbook asks for that's already done here, or doesn't apply, is in section 6.
 
@@ -8,22 +8,19 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
 
 ## 0. Ship what's built
 
-- [ ] **[Blocks charter] Review and commit the access log and account deletion** in both repos:
-  - backend: migration 000041, `internal/accesslog`, `cmd/server/access_log.go`, `useradmin delete` and `useradmin access-log`
-  - frontend: the student page's "Record of access", the privacy page and [useradmin.md](../useradmin.md)
+School classes, ending access (F2), the access log and `useradmin delete` were committed on 2026-11-24 on `feature/add_school_account` in both repos. They aren't on `main` yet.
 
-  Deleting an account now holds its school classes for the school for 30 days.
-- [ ] **[Blocks charter] Review and commit ending access (F2)** in both repos:
-  - backend: migration 000040, `internal/auth/accounts.go`, the per-request check, `POST /auth/sign-out-everywhere`, `cmd/useradmin` and the Dockerfile line that ships it
-  - frontend: Account → Sign out everywhere, the sign-in message for a turned-off account, the privacy page
-- [ ] **[Blocks charter] Review and commit school classes** in both repos:
-  - backend: migration 000039, `internal/classscope`, `cmd/server/class_guard.go`, and the school, classroom, behavior, conference and substitute changes
-  - frontend: the School page card, the create-class choice, the admin's held-classes card and "Give back", the copy, and the privacy page
-- [ ] **[Blocks charter] Deploy, in order:**
+- [ ] **[Blocks charter] Review and commit the teacher and behavior side** (built 2026-11-29):
+  - backend: migrations 000042 and 000043, `internal/export`, `internal/auth/retention.go` and `account_mail.go`, the school permission checks in `internal/classroom`, the Google field mask, failed sign-in logging
+  - frontend: `school-permission.tsx`, the download buttons, the Delete account dialog, the note reminders, `scripts/security-headers.mjs` and the Dockerfile, nginx headers, privacy page, terms, FAQ
+  - The backend's `go.mod` and `go.sum` also have dependency upgrades that were there before this work. The test suite passes with them.
+- [ ] **Count existing schools on production before deploying** (the query is in [school-signups.md](../school-signups.md)). If there are any, migration 000039 makes classes their members created after joining the school's.
+- [ ] **[Blocks charter] Deploy, in order.** School sign-ups are off ([school-signups.md](../school-signups.md)): leave `SCHOOL_SIGNUPS_OPEN` unset on the backend.
   1. Take a one-off snapshot of the database first. There are no backups, and migration 000039 changes who owns classes: classes members made after joining become the school's, and members are asked once about their older classes. Delete the snapshot once the deploy checks out, because the privacy page says there are no backups.
-  2. Deploy the backend. It runs migrations 000039–000041.
+  2. Deploy the backend. It runs migrations 000039–000043. Unused-account deletion needs `RESEND_API_KEY` and `EMAIL_FROM` set: with email off, nobody can be warned, so nothing is deleted.
   3. Deploy the frontend and the site.
-  4. Check it: `useradmin status <your email>` answers from a shell in the server container, and a student page shows "Record of access".
+  4. Check it: `useradmin status <your email>` answers from a shell in the server container, and a student page shows "Record of access" and "Download".
+  5. Open the live site with the browser console open: no "Content Security Policy" errors. If there are, turn off Cloudflare's Rocket Loader and Web Analytics, which add scripts to pages.
 
 ## 1. Decisions I need to make
 
@@ -41,11 +38,6 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
 - [ ] **[Blocks charter] Year-end purge (agreement §9.3).**
   - Option A: the administrator confirms each July which classes to delete.
   - Option B: build an automatic purge.
-- [ ] **Accounts that stop being used** *(playbook #24–25)*. The privacy page says "We keep your account and everything you've added until you delete it". Nothing ends that for a teacher who stops signing in, so a teacher without a school keeps student names forever. The playbook treats indefinite retention as a gap.
-  - Option A: delete accounts after 24 months without a sign-in, with an email 30 days before. Never delete a school's held classes early.
-  - Option B: keep them, and say on the privacy page why.
-
-  Either way, the privacy page's "Keeping and deleting data" changes.
 - [ ] **Calendar visibility (F3).** Every teacher sees events that aren't private, including titles like "IEP: Sam", and Private is off by default. Options:
   - make events private by default
   - a per-category "private by default" setting
@@ -56,28 +48,17 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
 
 ## 2. Code changes (proposals: none made; each needs your OK)
 
-- [ ] **[Blocks charter] Export and delete tooling.** Deleting a school's row now deletes exactly its classes (and the students only in them), so deleting at contract end is one statement. There's still no button or script for it. Still needed:
-  1. Export one student's data.
-  2. Export a school's classes (CSV or JSON) for an administrator, ideally from the held-classes card and the dashboard.
-  3. A safe, logged "delete this school" for you.
-
-  The privacy page already promises "email us and we'll send you a copy of your data", so (1) and a teacher-level export are also owed to teachers today *(playbook #27)*. Export needs the production key, so where it runs has to be designed.
-- [ ] **Teachers confirm their school allows it, before adding students to a personal class** *(playbook #7–8, 9–10; F18)*. This is the code half of "Terms for free teachers" in section 4. School classes are covered by the school's agreement, so it's only needed for personal classes. Do it before marketing more to individual teachers.
-  - **New teachers:** a checkbox, "My school allows me to use TeachForFree with my students", stored as a timestamp. The server refuses every path that creates students until it's set: typed or pasted names, and Google Classroom import.
-  - **Existing teachers:**
-    1. First count, read-only and counts only, how many teachers already have students in personal classes. I'd need your OK to run that against production, or I can hand you the query.
-    2. Show them a dialog on each visit until they confirm. "Not now" closes it, so nobody is locked out mid-year.
-    3. Decide a deadline, with the lawyer, for accounts that never confirm.
-- [ ] **A "Delete account" button** on the Account page *(playbook #26)*. The privacy page says "There isn't a delete button yet". `useradmin delete` already does the work (`Accounts.Delete`), so the button would reuse it, with the same retype-your-email confirmation. Also have deletion revoke the teacher's Google Classroom grant at Google, as Disconnect does. Today the connection row is deleted, but Google still lists the app as allowed.
-- [ ] **In-app reminders not to enter diagnoses or disability information** in mark notes, conference notes and the event form. Also change the category placeholder from "IEP/504" (`src/components/calendar/categories.tsx:237`).
+- [ ] **[Blocks charter] Export and delete tooling, the school's half.** Per-student and per-teacher copies are built (2026-11-29). Still needed:
+  1. Export a school's classes for an administrator, ideally from the held-classes card and the dashboard.
+  2. A safe, logged "delete this school" for you. Deleting a school's row already deletes exactly its classes (and the students only in them), but there's no button or script.
+- [ ] **A deadline for teachers who never confirm their school allows the app.** Decide it with the lawyer. Today they're asked on every visit, and can't add students until they confirm. To see how many there are, I'd need your OK to count on production (counts only), or I can hand you the query.
+- [ ] **The same reminder on the calendar's event form,** and change the category placeholder from "IEP/504" (`src/components/calendar/categories.tsx:237`). Mark and conference notes have it (2026-11-29).
 - [ ] **Separate migration role (F7).** Run migrations with a privileged `MIGRATE_DATABASE_URL`, and give the server a role that can only read and write rows. This makes the checklist's "least-privilege DB user" true.
 - [ ] **Calendar private by default** (if that's your decision in group 1).
 - [ ] **Strip Resend content** (if you choose Option B in group 1).
 - [ ] **Exited students:** a flag plus a purge after 30 days, or reuse archiving with a deadline.
-- [ ] **Failed-login logging with IP, and alerting.** Log the IP (rate-limited) on Google login failures, so spikes can be seen.
-- [ ] **Data minimization (F11).** Add `fields=students(userId,profile/name),nextPageToken` to the Classroom roster call, and delete the unused `scopeClassroomEmails` constant and its outdated comment.
-- [ ] **Security headers.** HSTS, a Content-Security-Policy and a Permissions-Policy *(playbook #23)* in `nginx-security-headers.conf`, unless Cloudflare already sets HSTS (check first).
-- [ ] **Remove `staff-list.json` from git (F8)** if the two rows are real people. Removing it from history needs a force-push, so it's your call.
+- [ ] **A way to change the encryption keys.** Nothing re-encrypts stored data today. The stored values carry a version byte so a later key can be added (`internal/auth/tokencrypt.go:11`, `internal/behavior/crypto.go:13`), but that isn't built. If `STUDENT_DATA_ENCRYPTION_KEY` leaked, you couldn't replace it without losing every name. Found 2026-11-30.
+- [ ] **Remove `staff-list.json` from git history (F8).** The file itself was deleted on 2026-11-24. Do this if the two rows are real people. Removing it from history needs a force-push, so it's your call.
 - [ ] **Local `.env` errors (low).** Stop logging godotenv's parse error text, which quotes the bad line (`cmd/server/main.go:50-51`).
 - [ ] **Later:** Microsoft sign-in, Clever and ClassLink, and names-on-device mode.
 
@@ -99,7 +80,7 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
 - [ ] **[Blocks charter] Coolify and the key.** Check whether Coolify backs up its own database, where environment variables live, and where to. If it does, the master key is in those backups.
 - [ ] **Check each production host's response headers** *(playbook #6)*. Run `curl -sI` on the app, API and site to confirm what's in front of each one (`server: cloudflare`, `cf-ray`), and whether HSTS is on. This is a request to production, so you run it, or tell me to.
 - [ ] **Log retention.** Ship container logs to US storage kept 1 year. Today they're lost when a deploy replaces the container. Until then, make sure Docker rotates them on disk *(playbook #22)*. The access log already keeps who opened student records for 1 year, in the database.
-- [ ] **Uptime monitoring and alerts** (downtime, and failed-login spikes once they're logged).
+- [ ] **Uptime monitoring and alerts** (downtime, and spikes of `sign-in failed` log lines).
 - [ ] **Disk encryption decision** (Exhibit B.1). Hetzner Cloud likely needs your own setup, such as LUKS; confirm in its docs.
 - [ ] **Automatic OS security updates on the host** (for example unattended-upgrades), plus Dependabot or Renovate on both repos.
 - [ ] **Redis:** confirm where `REDIS_URL` points. If it isn't Hetzner, add it to the subprocessor table.
@@ -115,7 +96,7 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
   - The COPPA "teacher acting for the school" flag (agreement §5).
   - **Does COPPA apply at all?** Students never sign in; teachers and administrators type everything. COPPA is about collecting personal information *from* children online. The playbook was written for an app students use, and its COPPA-only items may not be strictly required here: the written security program (§312.8), the retention policy in the notice (§312.10), and the operator's address (§312.4(d)(1)). Schools ask for the same things anyway.
   - The operator contact details the privacy page needs (section 1, "Who signs").
-- [ ] **[Blocks charter] Write the information security program** *(playbook section 6)*. A few pages, which you sign:
+- [ ] **[Blocks charter] Write the information security program** *(playbook section 6)*. Planned for later; the working list is in [compliance-checklist.md, section 2](compliance-checklist.md#2-security-program-and-incident-plan-later). A few pages, which you sign:
   - who's responsible
   - what's protected
   - the risks
@@ -127,7 +108,7 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
   - a review log
 
   The **one-page incident response plan and the 72-hour breach notice template** that agreement §8 requires go in it. Base the template on the notice contents in §8.2. The charter's questionnaire will probably ask for it.
-- [ ] **Terms for free teachers (F18).** Teachers must have their school's permission to add student information. The terms say nothing about it today. The privacy page's FERPA and COPPA wording should also cover teachers without a school agreement. The code half is the confirmation checkbox in section 2.
+- [ ] **Terms for free teachers (F18).** The terms already say teachers must be allowed to add student information, and must get their school's approval first if it requires one (`site/src/content/legal/terms.md:17`). The app now asks them to confirm it and records when (2026-11-29). The privacy page's FERPA and COPPA wording should also cover teachers without a school agreement. What's left is the lawyer's review of the wording.
 - [ ] **[Blocks charter] Name the school contact and your responsible security person** (agreement §1, §7.2).
 - [ ] **[Blocks charter] Complete FERPA and IDEA confidentiality training**, and record the date (agreement §7.2).
 - [ ] **[Blocks charter] Subprocessor terms** *(playbook #28)*: accept or download the data processing terms for Hetzner, Cloudflare, Resend and Google, and save PDF copies. Finish the table in agreement §11.
@@ -147,8 +128,8 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
 | --- | --- | --- |
 | Within 1 business day of notice | Disable departed staff | The administrator removes them in the app, which cuts off school data at once. If the school asks, `useradmin disable <email>` ([useradmin.md](../useradmin.md)) |
 | Within 72 hours | Notify the school of an incident | The security program's incident plan and template (not written yet) |
-| Within 5 business days | Export or correct a student's records | Correction: in the app. Export: needs tooling |
-| Within 10 business days | Delete on request | An account: `useradmin delete <email>`. A student or a class: in the app |
+| Within 5 business days | Export or correct a student's records | In the app: Download on the student's page |
+| Within 10 business days | Delete on request | An account: the teacher's own Delete account button (7 days), or `useradmin delete <email>` (at once). A student or a class: in the app |
 | Every request (school, parent, teacher) | Log it: the date, who asked, how you checked it was them, what you did, and the line `useradmin` printed *(playbook 4.8)* | A private spreadsheet |
 | Within 30 days of exit | Delete exited students | Needs an exited flag, or the school's list |
 | Each new school | Agreement signed before its teachers add students to school classes *(playbook 4.8)* | |
@@ -165,7 +146,7 @@ Within each group, items are ordered by priority. **[Blocks charter]** marks wha
 Checked 2026-11-16, so they don't need redoing.
 
 **Done:**
-- **Data inventory, outbound calls, browser storage, logs, and the policy checked against the code** (#1–5): audit.md Part 1. The built app was rechecked on 2026-11-16. It loads nothing from outside hosts: no CDN scripts, fonts or files, no analytics or trackers (#20–21).
+- **Data inventory, outbound calls, browser storage, logs, and the policy checked against the code** (#1–5): audit.md Part 1. Fresh builds of the app and the site were searched on 2026-11-29. Neither loads anything from outside hosts: no CDN scripts, fonts or files, no analytics or trackers (#20–21).
 - **Encryption** (#13): AES-256-GCM with a fresh nonce for every value, a key per kind of data, and each value bound to its row and field.
 - **Google tokens stay on the server, encrypted** (#16).
 - **Error logs** (#19): IDs, statuses and routes only. Errors from bad input, which can quote what was typed, are never logged (audit 1.4).
@@ -174,6 +155,8 @@ Checked 2026-11-16, so they don't need redoing.
 - **A school-level path** (#12): school accounts, administrators, school classes and the agreement.
 - **A record of access**, kept 1 year.
 - **No compliance claims** (#36): the site and the app were searched on 2026-11-16. The FAQ's FERPA and COPPA answer describes practices. Words inside images and videos can't be searched this way.
+
+- **School permission before the first student** (#7–10), **one deletion path and a Delete account button** (#26), **unused accounts removed after 24 months** (#24–25), **per-student copies** (#27) and **security headers** (#23): built 2026-11-29.
 
 **Doesn't apply:**
 - **Student passwords, student sign-in, and real-time identity** (#14, #18): students never sign in. The one live feature, conference updates for families, only sends; who's listening comes from the family's code, never from a message.

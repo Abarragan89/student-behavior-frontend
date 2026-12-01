@@ -21,6 +21,7 @@ import {
 import { signedInTeacher } from '#/lib/auth'
 import { acceptAfterSignIn, pendingInvite } from '#/lib/invite'
 import { joinAfterSignIn, pendingJoin, pendingSchoolDraft } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import { useOnline } from '#/lib/online'
 import { usePwaInstall } from '#/lib/pwa-install'
 import {
@@ -75,7 +76,7 @@ function pending() {
       text: 'Signing in brings you back to your school’s join link.',
     } as const
   }
-  if (pendingSchoolDraft()) {
+  if (SCHOOL_SIGNUPS_OPEN && pendingSchoolDraft()) {
     return {
       page: '/school/start',
       href: schoolStartLoginUrl,

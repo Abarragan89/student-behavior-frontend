@@ -54,6 +54,8 @@ const ACTION_WORDS: Record<string, string> = {
   print_reports: 'printed reports',
   view_student: 'opened this student’s page',
   view_access_record: 'checked this record',
+  export_student: 'downloaded a copy of their record',
+  export_all: 'downloaded a copy of all their classes',
   add_students: 'added students',
   remove_student: 'removed them from a class',
   rename_student: 'changed their name',

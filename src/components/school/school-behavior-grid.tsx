@@ -14,6 +14,7 @@ import { LIVE_REFRESH_MS } from '#/lib/freshness'
 import { useOnline } from '#/lib/online'
 import { schoolBehaviorQueryOptions } from '#/lib/school'
 import type { MarkCounts as Counts } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import { useSwitchSpace } from '#/lib/workspace'
 
 /**
@@ -117,8 +118,9 @@ export function SchoolBehaviorGrid({
             {data.teachers.length === 0 && (
               <li className="col-span-2 flex sm:col-span-3 lg:col-span-4">
                 <p className="flex w-full items-center rounded-xl border-2 border-dashed border-border p-4 text-sm text-muted-foreground">
-                  No teachers yet. When teachers join with your link, each one
-                  gets a card here.
+                  {SCHOOL_SIGNUPS_OPEN
+                    ? 'No teachers yet. When teachers join with your link, each one gets a card here.'
+                    : 'No teachers yet.'}
                 </p>
               </li>
             )}

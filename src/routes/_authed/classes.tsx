@@ -10,6 +10,7 @@ import {
   Plus,
   Users,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -30,6 +31,7 @@ import { useCreateDialogs } from '#/components/create-dialogs'
 import { PrintReportsDialog } from '#/components/print-reports-dialog'
 import type { ReportsToPrint } from '#/components/print-reports-dialog'
 import { PrintedReports } from '#/components/printed-reports'
+import { SchoolPermissionPrompt } from '#/components/school-permission'
 import { AdminClassNote } from '#/components/school/admin-class-note'
 import { SwitchClassDialog } from '#/components/switch-class-dialog'
 import { useClassroomSwitch } from '#/hooks/useClassroomSwitch'
@@ -179,6 +181,17 @@ function ClassesContent({
     window.print()
   }
 
+  // Signing in took back a request to delete the account.
+  const { account } = Route.useSearch()
+  const navigateHere = Route.useNavigate()
+  useEffect(() => {
+    if (!account) return
+    toast.success('Welcome back', {
+      description: 'Your account won’t be deleted. Everything is still here.',
+    })
+    void navigateHere({ to: '.', search: {}, replace: true })
+  }, [account, navigateHere])
+
   // Back from "Connect Google Classroom": reopen Add Students, where the
   // Connect button and the class cards are, with how it went. Then take it
   // out of the address bar, so a reload doesn't do it again.
@@ -304,6 +317,8 @@ function ClassesContent({
             }}
           />
         )}
+
+        <SchoolPermissionPrompt me={me} />
 
         <SwitchClassDialog
           classrooms={me.classrooms}

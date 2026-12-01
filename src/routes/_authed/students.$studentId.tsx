@@ -64,6 +64,8 @@ import type { DeleteStudentTarget } from '#/components/delete-student-dialog'
 import { StudentNameForm } from '#/components/forms/student-name-form'
 import { StudentReport } from '#/components/student-report'
 import { AccessRecordDialog } from '#/components/access-record-dialog'
+import { DownloadButton } from '#/components/download-button'
+import { downloadStudent } from '#/lib/export'
 import { MarkRing, initials } from '#/components/student-card'
 import { usePrintTitle } from '#/hooks/usePrintTitle'
 
@@ -318,6 +320,20 @@ function StudentDay({
                 <History className="size-5" />
                 Record of access
               </Button>
+            )}
+            {showAccessRecord && (
+              <DownloadButton
+                label="Download"
+                done="The record is ready"
+                doneDescription="Before you share it, check the notes for other students’ names."
+                download={() =>
+                  downloadStudent(
+                    student.id,
+                    `${student.first_name} ${student.last_name}`,
+                  )
+                }
+                className="h-10 rounded-lg border-2 border-border bg-card px-3 text-base font-bold"
+              />
             )}
             <Button
               variant="outline"

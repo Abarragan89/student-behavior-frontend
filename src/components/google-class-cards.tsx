@@ -25,6 +25,7 @@ import {
   isNotConnectedError,
 } from '#/lib/classroom'
 import type { CourseImportResult, GoogleCourse } from '#/lib/classroom'
+import { isSchoolPermissionError } from '#/lib/school-permission'
 
 type Message = { tone: 'success' | 'error'; text: string }
 
@@ -36,10 +37,13 @@ type Message = { tone: 'success' | 'error'; text: string }
  */
 export function GoogleClassCards({
   openCourseId,
+  onNeedPermission,
   onImported,
 }: {
   /** The Google class the open tab came from, if any. */
   openCourseId: string | null
+  /** The server needs the teacher to confirm their school allows it first. */
+  onNeedPermission: () => void
   /** Called after a class is imported and open, e.g. to go to Classes. */
   onImported?: () => void
 }) {
@@ -90,6 +94,13 @@ export function GoogleClassCards({
         void queryClient.invalidateQueries({
           queryKey: classroomStatusQueryOptions.queryKey,
         })
+        return
+      }
+      if (isSchoolPermissionError(error)) {
+        void queryClient.invalidateQueries({
+          queryKey: meQueryOptions.queryKey,
+        })
+        onNeedPermission()
         return
       }
       if (error instanceof ApiError && error.status === 404) {

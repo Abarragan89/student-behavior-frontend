@@ -240,6 +240,8 @@ export async function connectClassroom() {
 export type ClassroomResult = {
   classroom?: string
   classroom_error?: string
+  // "restored" after signing in took back a request to delete the account.
+  account?: 'restored'
 }
 
 export function validateClassroomResult(
@@ -252,5 +254,6 @@ export function validateClassroomResult(
       typeof search.classroom_error === 'string'
         ? search.classroom_error
         : undefined,
+    account: search.account === 'restored' ? 'restored' : undefined,
   }
 }

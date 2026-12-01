@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { ApiError, apiFetch } from './api'
+import { ApiError, apiFetch, apiPost } from './api'
 import type { Space } from './coteachers'
 import type { SchoolMembership } from './school'
 import { SHARED_STALE_MS } from './freshness'
@@ -79,6 +79,11 @@ export type Me = {
   // in a copy saved before schools existed). Always yours, even in a
   // classroom you co-teach.
   school?: SchoolMembership | null
+  // Whether students can be added to classes that aren't a school's (missing
+  // in a copy saved before this existed). Confirmed: this space's teacher
+  // said their school allows TeachForFree. Ask: they haven't, and they
+  // already have students of their own.
+  school_permission?: { confirmed: boolean; ask: boolean }
 }
 
 // Who is logged in, plus their dashboard data. The login cookies are
@@ -130,22 +135,52 @@ export function useLogout() {
     } else {
       await apiFetch('/auth/logout', { method: 'POST' }, { space: null })
     }
-    // The next person on this device starts in their own space.
-    setSpace(null)
-    // Update 'me' in place so everything showing the user re-renders now,
-    // then drop anything else cached for the previous user.
-    queryClient.setQueryData(meQueryOptions.queryKey, null)
-    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
-    // Marks not sent yet go too (the sign-out dialog warns first), and
-    // anything saved on the device (installed app).
-    queryClient.getMutationCache().clear()
-    await clearPersistedCache()
+    await forgetEverything(queryClient)
     // The installed app's home is the sign-in page. On the website, the
     // homepage is a separate page (site/), so leave the app for it; the full
     // reload also clears everything still in memory on a shared computer.
     if (isStandalone()) await navigate({ to: '/login' })
     else window.location.assign('/')
   }
+}
+
+/** Leaves nothing of the signed-out teacher's on this device. */
+async function forgetEverything(queryClient: QueryClient) {
+  // The next person on this device starts in their own space.
+  setSpace(null)
+  // Update 'me' in place so everything showing the user re-renders now,
+  // then drop anything else cached for the previous user.
+  queryClient.setQueryData(meQueryOptions.queryKey, null)
+  queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+  // Marks not sent yet go too (the sign-out dialog warns first), and
+  // anything saved on the device (installed app).
+  queryClient.getMutationCache().clear()
+  await clearPersistedCache()
+}
+
+/**
+ * Asks for the account to be deleted, by its email address. The server ends
+ * every session and deletes it on the date it answers, unless the teacher
+ * signs in before then.
+ */
+export async function requestAccountDeletion(email: string) {
+  const answer = await apiPost<{ delete_on: string }>(
+    '/auth/account/deletion',
+    { email },
+    { space: null },
+  )
+  // The server already dropped this device's reminders; forget them here.
+  await Promise.race([
+    turnOffNotifications().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 2500)),
+  ])
+  return answer
+}
+
+/** After the server ended the session: clears this device and leaves. */
+export async function endSessionHere(queryClient: QueryClient) {
+  await forgetEverything(queryClient)
+  window.location.assign(isStandalone() ? '/login' : '/')
 }
 
 /** Read by the homepage (site/src/components/SignedInRedirect.astro). */

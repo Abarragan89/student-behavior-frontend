@@ -97,7 +97,8 @@ export type SchoolDetail = {
 export type JoinPreview = {
   school_name: string
   admin_name: string
-  status: SchoolInviteStatus
+  /** "closed": the link is fine, but sign-ups are (school-signups.ts). */
+  status: SchoolInviteStatus | 'closed'
   expires_at: string
 }
 

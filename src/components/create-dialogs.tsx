@@ -102,6 +102,7 @@ export function CreateDialogsProvider({
           className="sm:max-w-2xl"
         >
           <AddStudentsPanel
+            me={me}
             classroom={classroom}
             google={!acting}
             notice={notice}

@@ -7,6 +7,7 @@ import { LeaveDialog } from '#/components/school/school-member-view'
 import { SchoolMembersList } from '#/components/school/school-members-list'
 import { SchoolNameCard } from '#/components/school/school-name-card'
 import { useOnline } from '#/lib/online'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import type { SchoolDetail } from '#/lib/school'
 
 /**
@@ -30,7 +31,18 @@ export function SchoolAdminHub({
   )
   return (
     <>
-      <SchoolInviteCard detail={detail} adminName={adminName} welcome={false} />
+      {SCHOOL_SIGNUPS_OPEN ? (
+        <SchoolInviteCard
+          detail={detail}
+          adminName={adminName}
+          welcome={false}
+        />
+      ) : (
+        <p className="rounded-lg bg-muted px-4 py-3 text-sm">
+          New teachers can’t join right now, so your join link doesn’t work.
+          Everyone already in your school keeps their access.
+        </p>
+      )}
       <SchoolMembersList detail={detail} />
       <Link
         to="/staff"
@@ -65,7 +77,7 @@ export function SchoolAdminHub({
         open={leaving}
         schoolName={detail.school.name}
         onClose={() => setLeaving(false)}
-        description={`You keep your account and your own classes. The other administrators keep running the school, and any classes of yours that are the school’s stay with it. To join again, ask one of them for a new link.`}
+        description={`You keep your account and your own classes. The other administrators keep running the school, and any classes of yours that are the school’s stay with it. ${SCHOOL_SIGNUPS_OPEN ? 'To join again, ask one of them for a new link.' : 'You can’t join again for now: joining schools is turned off.'}`}
       />
     </>
   )

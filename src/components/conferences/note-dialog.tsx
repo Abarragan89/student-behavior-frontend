@@ -175,7 +175,7 @@ function NoteForm({
       <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
         <p id={hintId}>
           {editable
-            ? 'Families never see this. It prints on your schedule.'
+            ? 'Families never see this. It prints on your schedule. Leave out anything about health, a disability, an IEP, or a diagnosis.'
             : 'You can read this note but not change it.'}
         </p>
         {editable && length >= COUNT_FROM && (

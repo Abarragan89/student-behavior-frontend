@@ -129,7 +129,8 @@ function MarkNoteDialog({
         <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
           <p id={hintId}>
             Shows on {request.studentName}’s printed report. Leave out other
-            students’ names.
+            students’ names, and anything about health, a disability, an IEP, or
+            a diagnosis.
           </p>
           {length >= COUNT_FROM && (
             <p

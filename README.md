@@ -36,6 +36,10 @@ Deploys use the `Dockerfile` (nginx, `nginx.conf`):
 docker build --build-arg VITE_API_URL=https://api.example.com -t tff .
 ```
 
+## School sign-ups are off
+
+Nobody can start or join a school until the school side is finished. The switch, and how to turn it back on: [docs/school-signups.md](docs/school-signups.md).
+
 ## Checks
 
 ```bash

@@ -13,6 +13,7 @@ import {
   schoolBehaviorQueryOptions,
   schoolQueryOptions,
 } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import { isSchoolAdmin } from '#/lib/workspace'
 
 // /dashboard: a school administrator's home. The join link they first see
@@ -59,7 +60,7 @@ function DashboardPage() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:py-10">
       <h1 className="text-2xl font-bold max-md:pr-12">Dashboard</h1>
 
-      {detail && (
+      {detail && SCHOOL_SIGNUPS_OPEN && (
         <div className="max-w-2xl">
           <DashboardInvite
             detail={detail}

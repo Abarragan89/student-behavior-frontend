@@ -3,7 +3,7 @@
 `useradmin` is a small command-line tool shipped inside the backend's Docker image. Use it when a request reaches you, TeachForFree, and the app can't handle it on its own:
 
 - a school asks you to cut someone off right away (for example, a security incident, or a staff member who was let go),
-- someone asks you to delete their account,
+- someone asks you to delete their account and can't do it themselves (Account → Delete account),
 - someone thinks another person is signed in to their account,
 - you need to look into who opened a teacher's records.
 
@@ -68,6 +68,7 @@ Ana Lopez <ana@lincoln.org>
   account:      on
   sessions:     2 open
   push devices: 1
+  last used:    2026-11-16
 ```
 
 If the account is off, it reads `account: OFF since 2026-11-16T18:04:11Z`. After a sign-out it also shows `last signed out everywhere: …`.
@@ -88,12 +89,18 @@ Disabling doesn't remove someone from their school. If the school also wants its
 
 Turns the account back on. They sign in with Google again. Sessions and push devices ended by `disable` don't come back.
 
+A turned-off account is never removed for being unused (see below), so delete it when you're done with it.
+
 ### `delete`: a deletion request
 
 Permanent. What happens depends on whether they have **school classes**:
 
 - **No school classes:** the account and everything in it are deleted at once.
 - **School classes:** those classes stay with the school for **30 days**, exactly as if the teacher had left: students, marks and notes included, visible to the school's admins, who can delete them sooner. Everything else (personal classes, lesson plans, templates, devices, sessions) is deleted at once. Until then the account is only a name on those classes: no email, no Google link, no way to sign in. It's removed automatically once the classes are gone.
+
+It also cancels TeachForFree's access to their Google Classroom at Google.
+
+Unlike the teacher's own Delete account button, which waits 7 days and can be undone by signing in, this is **immediate**.
 
 It refuses to delete a school's **only administrator**: make someone else an admin first.
 
@@ -103,6 +110,7 @@ Ana Lopez <ana@lincoln.org>
   account:      on
   sessions:     1 open
   push devices: 0
+  last used:    2026-11-15
 Type ana@lincoln.org to delete this account: ana@lincoln.org
 2026-11-16T18:10:42Z  ana@lincoln.org (01937c5e-…) deleted; 1 school class(es) held for the school until 2026-12-16, then deleted
 ```
@@ -160,7 +168,21 @@ What gets logged:
 | `family_view` / `family_move` | a family opened their conference page / changed their time |
 | `sub_open_day` | a substitute opened their link |
 | `add_to_school` / `release_class` / `delete_held_class` | school classes: added, given back, deleted after the teacher left |
+| `export_student` / `export_all` | downloaded a student's record / everything in the account |
+| `request_deletion` | the teacher asked to delete their account |
+| `delete_account` / `delete_unused_account` | deleted by the server: 7 days after they asked, or after 24 months unused |
 | `provider_*` | you, through `useradmin` (`provider_sign_out`, `provider_disable`, `provider_enable`, `provider_delete`, `provider_view_access_log`) |
+
+---
+
+## What the server deletes by itself
+
+Every hour, with no command from you:
+
+- an account its owner asked to delete, 7 days after they asked (unless they signed in again);
+- a teacher's account unused for 24 months, at least 30 days after an email saying so. Never an account in a school, one you turned off, a site administrator, or one a co-teacher still uses. If email is off or the email fails, nothing is deleted.
+
+`status` shows `last used`, and says so when a deletion is pending. To stop a pending deletion, the person signs in.
 
 ---
 
