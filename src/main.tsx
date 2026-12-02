@@ -2,6 +2,7 @@
 import { isStandalone } from '#/lib/pwa-install'
 import ReactDOM from 'react-dom/client'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
+import { config as zodConfig } from 'zod/v4/core'
 import { routeTree } from './routeTree.gen'
 import {
   MutationCache,
@@ -34,6 +35,10 @@ import {
 import { hideSplashAfterFirstRender } from './lib/splash'
 import { registerSubMutations } from './lib/sub'
 import { stopOnTeacherChange, takeReminderLaunch } from './lib/notifications'
+
+// The site's Content-Security-Policy forbids eval (scripts/security-headers.mjs).
+// Zod would try it, for speed, and log an error on every page.
+zodConfig({ jitless: true })
 
 // Opened from a reminder: the plan is the teacher's own, so start in their
 // own space. Before anything reads the space or the saved data.

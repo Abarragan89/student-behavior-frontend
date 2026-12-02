@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { ArrowLeft, Eye, HardDrive, LogOut, UsersRound } from 'lucide-react'
+import {
+  ArrowLeft,
+  Eye,
+  HardDrive,
+  LogOut,
+  MonitorSmartphone,
+  Trash2,
+  UsersRound,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -11,16 +19,21 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { meQueryOptions } from '#/lib/auth'
+import { useOnline } from '#/lib/online'
+import { OfflineNote } from '#/components/offline-note'
 import { usePwaInstall } from '#/lib/pwa-install'
 import { ArchivedClasses } from '#/components/archived-classes'
 import { ClassroomConnection } from '#/components/classroom-connection'
 import { CoteachersSection } from '#/components/coteachers/coteachers-section'
+import { DeleteAccountDialog } from '#/components/delete-account-dialog'
 import { CoteachingSection } from '#/components/coteachers/coteaching-section'
 import { NotificationsSection } from '#/components/notifications/notifications-section'
 import { SchoolCard } from '#/components/school/school-card'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import { isSchoolAdmin, useSwitchSpace, viewingAsAdmin } from '#/lib/workspace'
 import { SignOutDialog } from '#/components/sign-out-dialog'
 import { TeacherAvatar } from '#/components/teacher-avatar'
+import { YourDataSection } from '#/components/your-data-section'
 
 export const Route = createFileRoute('/_authed/account')({
   component: AccountPage,
@@ -30,6 +43,9 @@ function AccountPage() {
   // Already loaded by the login check in _authed.tsx.
   const { data: me } = useSuspenseQuery(meQueryOptions)
   const [signOutOpen, setSignOutOpen] = useState(false)
+  const [everywhereOpen, setEverywhereOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const online = useOnline()
   const { standalone } = usePwaInstall()
   const { switchTo, switching } = useSwitchSpace()
 
@@ -82,8 +98,9 @@ function AccountPage() {
       {/* This device's reminders: always yours, in any classroom. */}
       {!admin && <NotificationsSection />}
 
-      {/* Your school: also always yours. */}
-      <SchoolCard me={me} />
+      {/* Your school: also always yours. With sign-ups closed, only for
+          someone already in one: the rest could only start or join one. */}
+      {(me.school || SCHOOL_SIGNUPS_OPEN) && <SchoolCard me={me} />}
 
       {owner && viewingAsAdmin(me) ? (
         <Card className="gap-3 rounded-lg border-2 border-border shadow-md ring-0 [--card-spacing:--spacing(6)]">
@@ -142,19 +159,68 @@ function AccountPage() {
         <>
           <ClassroomConnection />
           <ArchivedClasses />
+          <YourDataSection />
         </>
       )}
 
-      <Button
-        variant="outline"
-        onClick={() => setSignOutOpen(true)}
-        className="h-11 self-start rounded-lg border-2 px-4 font-bold"
-      >
-        <LogOut />
-        Sign out
-      </Button>
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="outline"
+            onClick={() => setSignOutOpen(true)}
+            className="h-11 rounded-lg border-2 px-4 font-bold"
+          >
+            <LogOut />
+            Sign out
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setEverywhereOpen(true)}
+            disabled={!online}
+            className="h-11 rounded-lg border-2 px-4 font-bold"
+          >
+            <MonitorSmartphone />
+            Sign out everywhere
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Lost a phone, or stayed signed in on a shared computer? Sign out
+          everywhere ends every session at once, this one included.
+        </p>
+        <OfflineNote action="sign out everywhere" />
+      </div>
+
+      {/* Your account is yours, but not from someone else's classroom. */}
+      {!owner && (
+        <div className="flex flex-col items-start gap-3 border-t-2 border-border pt-6">
+          <Button
+            variant="outline"
+            onClick={() => setDeleteOpen(true)}
+            disabled={!online}
+            className="h-11 rounded-lg border-2 px-4 font-bold"
+          >
+            <Trash2 />
+            Delete account
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Deletes your account and everything in it after 7 days. Signing in
+            before then cancels it. Want to keep a copy? Download your data
+            first.
+          </p>
+        </div>
+      )}
 
       <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} />
+      <SignOutDialog
+        open={everywhereOpen}
+        onOpenChange={setEverywhereOpen}
+        everywhere
+      />
+      <DeleteAccountDialog
+        me={me}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
     </main>
   )
 }

@@ -10,7 +10,9 @@ import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
+import type { AstroIntegration } from 'astro'
 import type { Plugin } from 'vite'
+import { SCHOOL_SIGNUPS_OPEN } from '../src/lib/school-signups'
 import { APP_PATH, checkRoutes } from '../shared/app-routes'
 import { tffHead } from '../shared/branding'
 
@@ -46,6 +48,27 @@ function appPagesToApp(): Plugin {
   }
 }
 
+/**
+ * /for-schools, only while school sign-ups are open. Astro doesn't build
+ * pages whose file name starts with _, so this adds it.
+ */
+function schoolPages(): AstroIntegration {
+  return {
+    name: 'tff-school-pages',
+    hooks: {
+      'astro:config:setup': ({ injectRoute }) => {
+        if (!SCHOOL_SIGNUPS_OPEN) return
+        injectRoute({
+          pattern: '/for-schools',
+          entrypoint: fileURLToPath(
+            new URL('./src/pages/_for-schools.astro', import.meta.url),
+          ),
+        })
+      },
+    },
+  }
+}
+
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const src = fileURLToPath(new URL('../src/', import.meta.url))
 
@@ -60,7 +83,7 @@ export default defineConfig({
   // the canonical link, the sitemap and nginx.
   trailingSlash: 'never',
   build: { format: 'file' },
-  integrations: [react(), sitemap()],
+  integrations: [react(), schoolPages(), sitemap()],
   // Astro collects anonymous usage data unless told not to.
   telemetry: false,
   vite: {

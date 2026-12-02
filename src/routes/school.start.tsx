@@ -1,5 +1,10 @@
 import { useId, useState } from 'react'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useNavigate,
+} from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, CircleAlert, RefreshCw } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -34,6 +39,7 @@ import {
   setMySchool,
 } from '#/lib/school'
 import type { SchoolDraft } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 
 // /school/start: an administrator starts a school. The school's name comes
 // first, then Google sign-in (the name waits in this tab), then one tap to
@@ -41,6 +47,14 @@ import type { SchoolDraft } from '#/lib/school'
 // Outside _authed: they may not have an account yet. The marketing page
 // /for-schools links here.
 export const Route = createFileRoute('/school/start')({
+  beforeLoad: () => {
+    // Not open yet. To /classes rather than /login: signed in, /login would
+    // send a school being started in this tab straight back here.
+    if (!SCHOOL_SIGNUPS_OPEN) {
+      forgetSchoolDraft()
+      throw redirect({ to: '/classes', replace: true })
+    }
+  },
   component: StartSchoolPage,
 })
 

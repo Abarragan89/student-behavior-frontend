@@ -23,6 +23,7 @@ import { useOnline } from '#/lib/online'
 import { meQueryOptions } from '#/lib/auth'
 import { addStudents, formatStudentCount } from '#/lib/classroom'
 import type { AddStudentsResult } from '#/lib/classroom'
+import { isSchoolPermissionError } from '#/lib/school-permission'
 
 const MAX_STUDENTS = 100
 const MAX_NAME_LENGTH = 50
@@ -91,6 +92,9 @@ function submitErrorMessage(error: unknown) {
     if (error.status === 400 || error.status === 422) {
       return 'Some names couldn’t be saved. Check them and try again.'
     }
+    if (isSchoolPermissionError(error)) {
+      return 'The class’s teacher needs to confirm their school allows TeachForFree first.'
+    }
     if (error.status === 404) {
       return 'This class isn’t available anymore. Reload the page and try again.'
     }
@@ -151,6 +155,12 @@ export default function AddStudentsForm({
     },
     onError: (error) => {
       console.error('Add students failed:', error)
+      // Not confirmed after all: the panel asks once `me` says so.
+      if (isSchoolPermissionError(error)) {
+        void queryClient.invalidateQueries({
+          queryKey: meQueryOptions.queryKey,
+        })
+      }
       form.setError('root.server', { message: submitErrorMessage(error) })
     },
   })

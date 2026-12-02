@@ -1,6 +1,8 @@
 // The marketing pages, for the header, the footer and "More from
 // TeachForFree" cards. A new page goes here too.
 
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
+
 export type PageLink = {
   href: string
   /** Short, for menus. */
@@ -39,13 +41,19 @@ export const FEATURE_PAGES: Array<PageLink> = [
 /**
  * For administrators: starting a school and inviting the staff. Kept out of
  * FEATURE_PAGES, which are the teacher features (and fill a 4-card row).
+ * None while school sign-ups are closed: the page isn't built then
+ * (astro.config.ts).
  */
-export const SCHOOLS_PAGE: PageLink = {
-  href: '/for-schools',
-  label: 'For schools',
-  description:
-    'Bring your whole staff on with one join link, and see who’s joined. Teachers stay free.',
-}
+export const SCHOOL_PAGES: Array<PageLink> = SCHOOL_SIGNUPS_OPEN
+  ? [
+      {
+        href: '/for-schools',
+        label: 'For schools',
+        description:
+          'Bring your whole staff on with one join link, and see who’s joined. Teachers stay free.',
+      },
+    ]
+  : []
 
 export const FAQ_PAGE: PageLink = {
   href: '/faq',

@@ -39,6 +39,7 @@ import { isMonthString } from '#/lib/calendar'
 import { isDateString } from '#/lib/day'
 import { localDate } from '#/lib/marks'
 import { schoolQueryOptions, setMySchool } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import {
   calendarQueryOptions,
   staffCalendarQueryOptions,
@@ -218,17 +219,21 @@ function NoSchool() {
           You’re not in a school
         </EmptyTitle>
         <EmptyDescription>
-          Part of a school? Ask your administrator for the join link.
+          {SCHOOL_SIGNUPS_OPEN
+            ? 'Part of a school? Ask your administrator for the join link.'
+            : 'School accounts aren’t open yet. Everything for teachers works without one.'}
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        <Link
-          to="/school/start"
-          className={cn(buttonVariants(), 'h-11 rounded-lg px-5 font-bold')}
-        >
-          Start a school
-        </Link>
-      </EmptyContent>
+      {SCHOOL_SIGNUPS_OPEN && (
+        <EmptyContent>
+          <Link
+            to="/school/start"
+            className={cn(buttonVariants(), 'h-11 rounded-lg px-5 font-bold')}
+          >
+            Start a school
+          </Link>
+        </EmptyContent>
+      )}
     </Empty>
   )
 }

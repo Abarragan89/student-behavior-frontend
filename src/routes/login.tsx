@@ -21,6 +21,7 @@ import {
 import { signedInTeacher } from '#/lib/auth'
 import { acceptAfterSignIn, pendingInvite } from '#/lib/invite'
 import { joinAfterSignIn, pendingJoin, pendingSchoolDraft } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import { useOnline } from '#/lib/online'
 import { usePwaInstall } from '#/lib/pwa-install'
 import {
@@ -36,6 +37,8 @@ const errorMessages: Record<string, string> = {
   account_conflict:
     'That email is already linked to a different account. Try another Google account.',
   server_error: 'Something went wrong on our side. Please try again.',
+  account_disabled:
+    'This account has been turned off. If you think that’s a mistake, email a.barragan.89@gmail.com.',
 }
 
 export const Route = createFileRoute('/login')({
@@ -73,7 +76,7 @@ function pending() {
       text: 'Signing in brings you back to your school’s join link.',
     } as const
   }
-  if (pendingSchoolDraft()) {
+  if (SCHOOL_SIGNUPS_OPEN && pendingSchoolDraft()) {
     return {
       page: '/school/start',
       href: schoolStartLoginUrl,

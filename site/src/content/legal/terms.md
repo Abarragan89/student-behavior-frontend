@@ -1,7 +1,7 @@
 ---
 title: Terms of Service
 description: 'The rules for using TeachForFree, the free classroom app for teachers: your account, student data, substitute links, acceptable use, and more.'
-updated: 2026-11-06
+updated: 2026-11-29
 ---
 
 ## About these terms
@@ -14,7 +14,7 @@ By signing in or otherwise using TeachForFree, including opening a substitute li
 
 - TeachForFree is for teachers and other educators, and for substitutes using a link a teacher shared with them.
 - You must be at least 18.
-- If you add student information, you must be allowed to under your school's or district's policies. If your school requires approval before teachers use an app with student information, get that approval first.
+- If you add student information, you must be allowed to under your school's or district's policies. If your school requires approval before teachers use an app with student information, get that approval first. The app asks you to confirm this before you add students, and you must answer truthfully.
 - TeachForFree is not for students. Students shouldn't create accounts. If we learn a student has, we'll close the account and delete its data.
 
 ## The service is free
@@ -88,7 +88,8 @@ When you use TeachForFree, please don't:
 
 ## Ending your use
 
-- **You can stop at any time.** To delete your account and everything in it, email [a.barragan.89@gmail.com](mailto:a.barragan.89@gmail.com) from the address you sign in with. The [Privacy Policy](/privacy#keeping-and-deleting-data) explains what gets deleted.
+- **You can stop at any time.** Choose Delete account on your Account page. It's deleted 7 days later, and signing in before then cancels it. The [Privacy Policy](/privacy#keeping-and-deleting-data) explains what gets deleted.
+- **Accounts nobody uses.** We may delete an account that nobody has used for 24 months. We'll email the address you sign in with at least 30 days before.
 - **We may suspend or close an account, or turn off a substitute link,** if we reasonably believe it breaks these terms, puts students or other people at risk, or harms TeachForFree. When we can, we'll tell you first and give you a chance to fix the problem.
 - **After an account is closed,** we delete its data as described in the Privacy Policy.
 - The sections on your content, disclaimers, limitation of liability, and governing law still apply after your use ends.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Link2 } from 'lucide-react'
+import { Link2, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
@@ -81,7 +81,7 @@ export default function AddCoteacherDialog({
       title={invite ? 'Send the invite' : 'Add co-teacher'}
       description={
         invite
-          ? 'Works once. Anyone with it can sign in as your co-teacher, so send it only to them.'
+          ? 'Works once. Anyone with it can sign in as your co-teacher and see what you shared, so send it only to them.'
           : 'Choose what they can see and change. You can change it anytime on your Account page.'
       }
       showDescription
@@ -104,6 +104,11 @@ export default function AddCoteacherDialog({
           }}
           className="flex flex-col gap-6"
         >
+          <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+            Only invite staff your school allows to see these students’ names
+            and records.
+          </p>
           <PermissionRows
             value={permissions}
             onChange={setPermissions}

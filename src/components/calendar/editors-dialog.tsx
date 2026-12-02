@@ -11,6 +11,7 @@ import { ResponsiveDialog } from '#/components/responsive-dialogue'
 import { TeacherAvatar } from '#/components/teacher-avatar'
 import { useOnline } from '#/lib/online'
 import { changeMember, schoolQueryOptions } from '#/lib/school'
+import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 import type { SchoolDetail, SchoolMember } from '#/lib/school'
 
 /**
@@ -111,14 +112,20 @@ export function EditorsDialog({
           </ul>
           {teachers.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              No teachers have joined yet. Share your join link from{' '}
-              <Link
-                to="/account/school"
-                className="font-bold text-foreground underline underline-offset-4"
-              >
-                Account → School
-              </Link>
-              .
+              No teachers have joined yet.
+              {SCHOOL_SIGNUPS_OPEN && (
+                <>
+                  {' '}
+                  Share your join link from{' '}
+                  <Link
+                    to="/account/school"
+                    className="font-bold text-foreground underline underline-offset-4"
+                  >
+                    Account → School
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           )}
           <OfflineNote action="change who can edit" />
