@@ -7,11 +7,12 @@ import {
   ArrowRight,
   Building2,
   CircleAlert,
+  ClipboardCheck,
   Plus,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Empty,
   EmptyContent,
@@ -269,26 +270,41 @@ function ClassesContent({
         )}
 
         {/* At the very bottom, below the students (mt-auto), and set apart
-          by a line: it's for the end of the year, not everyday use. Only
-          for your own classes: a co-teacher never archives the owner's. */}
-        {!isLoading && editable && !me.acting_for && (
+          by a line: Archive class on the left (it's for the end of the
+          year, not everyday use), Assignments on the right. Archiving is
+          only for your own classes: a co-teacher never archives the
+          owner's. A school administrator has their own note here instead. */}
+        {!isLoading && !viewingAsAdmin(me) && (
           <div className="mt-auto pt-10">
-            <div className="border-t-2 border-border pt-6">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setArchiveTarget({
-                    id: classroom.id,
-                    name: classroom.name,
-                    onlyClass: me.classrooms.length <= 1,
-                  })
-                  setArchiveOpen(true)
-                }}
-                className="h-11 rounded-lg border-2 px-4 font-bold"
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-border pt-6">
+              {editable && !me.acting_for && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setArchiveTarget({
+                      id: classroom.id,
+                      name: classroom.name,
+                      onlyClass: me.classrooms.length <= 1,
+                    })
+                    setArchiveOpen(true)
+                  }}
+                  className="h-11 rounded-lg border-2 px-4 font-bold"
+                >
+                  <Archive />
+                  Archive class
+                </Button>
+              )}
+              {/* ml-auto: stays on the right when there's no Archive. */}
+              <Link
+                to="/assignments"
+                className={cn(
+                  buttonVariants({ variant: 'outline' }),
+                  'ml-auto h-11 rounded-lg border-2 px-4 font-bold',
+                )}
               >
-                <Archive />
-                Archive class
-              </Button>
+                <ClipboardCheck />
+                Assignments
+              </Link>
             </div>
           </div>
         )}

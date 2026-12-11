@@ -19,3 +19,5 @@ daily-schedule-accordion
 scripts/capture/.out
 
 *.xlsx
+
+/scratch

@@ -1,4 +1,5 @@
 import type { ClassroomTab } from '#/lib/auth'
+import type { DayAssignment } from '#/lib/assignments'
 import type { StudentDetail } from '#/lib/students'
 import { usePrintTitle } from '#/hooks/usePrintTitle'
 import type { ReportsToPrint } from '#/components/print-reports-dialog'
@@ -26,6 +27,12 @@ export function PrintedReports({
 
   const names = new Map(classrooms.map((c) => [c.id, c.name]))
   const byId = new Map(data.students.map((s) => [s.student_id, s]))
+  const assignmentsOf = new Map<string, Array<DayAssignment>>()
+  for (const a of reports.assignments) {
+    const list = assignmentsOf.get(a.student_id)
+    if (list) list.push(a)
+    else assignmentsOf.set(a.student_id, [a])
+  }
 
   return (
     <div className="hidden print:block">
@@ -53,6 +60,7 @@ export function PrintedReports({
                 to: data.to,
                 days: report.days,
               }}
+              assignments={assignmentsOf.get(student.id)}
               teacherName={teacherName}
               timeZone={data.timezone}
               // Only label marks with their class when there's more than one.

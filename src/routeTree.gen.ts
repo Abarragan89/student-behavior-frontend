@@ -26,6 +26,8 @@ import { Route as AuthedStaffRouteImport } from './routes/_authed/staff'
 import { Route as AuthedStaffConferencesRouteImport } from './routes/_authed/staff-conferences'
 import { Route as SchoolStartRouteImport } from './routes/school.start'
 import { Route as AuthedAccountSchoolRouteImport } from './routes/_authed/account_.school'
+import { Route as AuthedAssignmentsIndexRouteImport } from './routes/_authed/assignments.index'
+import { Route as AuthedAssignmentsAssignmentIdRouteImport } from './routes/_authed/assignments.$assignmentId'
 import { Route as AuthedConferencesIndexRouteImport } from './routes/_authed/conferences.index'
 import { Route as AuthedConferencesConferenceIdRouteImport } from './routes/_authed/conferences.$conferenceId'
 import { Route as AuthedLessonPlansIndexRouteImport } from './routes/_authed/lesson-plans.index'
@@ -121,6 +123,17 @@ const AuthedAccountSchoolRoute = AuthedAccountSchoolRouteImport.update({
   path: '/account/school',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedAssignmentsIndexRoute = AuthedAssignmentsIndexRouteImport.update({
+  id: '/assignments/',
+  path: '/assignments/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedAssignmentsAssignmentIdRoute =
+  AuthedAssignmentsAssignmentIdRouteImport.update({
+    id: '/assignments/$assignmentId',
+    path: '/assignments/$assignmentId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedConferencesIndexRoute = AuthedConferencesIndexRouteImport.update({
   id: '/conferences/',
   path: '/conferences/',
@@ -195,9 +208,11 @@ export interface FileRoutesByFullPath {
   '/staff-conferences': typeof AuthedStaffConferencesRoute
   '/school/start': typeof SchoolStartRoute
   '/account/school': typeof AuthedAccountSchoolRoute
+  '/assignments/$assignmentId': typeof AuthedAssignmentsAssignmentIdRoute
   '/conferences/$conferenceId': typeof AuthedConferencesConferenceIdRoute
   '/lesson-plans/$date': typeof AuthedLessonPlansDateRoute
   '/students/$studentId': typeof AuthedStudentsStudentIdRoute
+  '/assignments/': typeof AuthedAssignmentsIndexRoute
   '/conferences/': typeof AuthedConferencesIndexRoute
   '/lesson-plans/': typeof AuthedLessonPlansIndexRoute
   '/school/': typeof AuthedSchoolIndexRoute
@@ -224,9 +239,11 @@ export interface FileRoutesByTo {
   '/staff-conferences': typeof AuthedStaffConferencesRoute
   '/school/start': typeof SchoolStartRoute
   '/account/school': typeof AuthedAccountSchoolRoute
+  '/assignments/$assignmentId': typeof AuthedAssignmentsAssignmentIdRoute
   '/conferences/$conferenceId': typeof AuthedConferencesConferenceIdRoute
   '/lesson-plans/$date': typeof AuthedLessonPlansDateRoute
   '/students/$studentId': typeof AuthedStudentsStudentIdRoute
+  '/assignments': typeof AuthedAssignmentsIndexRoute
   '/conferences': typeof AuthedConferencesIndexRoute
   '/lesson-plans': typeof AuthedLessonPlansIndexRoute
   '/school': typeof AuthedSchoolIndexRoute
@@ -254,9 +271,11 @@ export interface FileRoutesById {
   '/_authed/staff-conferences': typeof AuthedStaffConferencesRoute
   '/school/start': typeof SchoolStartRoute
   '/_authed/account_/school': typeof AuthedAccountSchoolRoute
+  '/_authed/assignments/$assignmentId': typeof AuthedAssignmentsAssignmentIdRoute
   '/_authed/conferences/$conferenceId': typeof AuthedConferencesConferenceIdRoute
   '/_authed/lesson-plans/$date': typeof AuthedLessonPlansDateRoute
   '/_authed/students/$studentId': typeof AuthedStudentsStudentIdRoute
+  '/_authed/assignments/': typeof AuthedAssignmentsIndexRoute
   '/_authed/conferences/': typeof AuthedConferencesIndexRoute
   '/_authed/lesson-plans/': typeof AuthedLessonPlansIndexRoute
   '/_authed/school/': typeof AuthedSchoolIndexRoute
@@ -285,9 +304,11 @@ export interface FileRouteTypes {
     | '/staff-conferences'
     | '/school/start'
     | '/account/school'
+    | '/assignments/$assignmentId'
     | '/conferences/$conferenceId'
     | '/lesson-plans/$date'
     | '/students/$studentId'
+    | '/assignments/'
     | '/conferences/'
     | '/lesson-plans/'
     | '/school/'
@@ -314,9 +335,11 @@ export interface FileRouteTypes {
     | '/staff-conferences'
     | '/school/start'
     | '/account/school'
+    | '/assignments/$assignmentId'
     | '/conferences/$conferenceId'
     | '/lesson-plans/$date'
     | '/students/$studentId'
+    | '/assignments'
     | '/conferences'
     | '/lesson-plans'
     | '/school'
@@ -343,9 +366,11 @@ export interface FileRouteTypes {
     | '/_authed/staff-conferences'
     | '/school/start'
     | '/_authed/account_/school'
+    | '/_authed/assignments/$assignmentId'
     | '/_authed/conferences/$conferenceId'
     | '/_authed/lesson-plans/$date'
     | '/_authed/students/$studentId'
+    | '/_authed/assignments/'
     | '/_authed/conferences/'
     | '/_authed/lesson-plans/'
     | '/_authed/school/'
@@ -487,6 +512,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAccountSchoolRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/assignments/': {
+      id: '/_authed/assignments/'
+      path: '/assignments'
+      fullPath: '/assignments/'
+      preLoaderRoute: typeof AuthedAssignmentsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/assignments/$assignmentId': {
+      id: '/_authed/assignments/$assignmentId'
+      path: '/assignments/$assignmentId'
+      fullPath: '/assignments/$assignmentId'
+      preLoaderRoute: typeof AuthedAssignmentsAssignmentIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/conferences/': {
       id: '/_authed/conferences/'
       path: '/conferences'
@@ -570,9 +609,11 @@ interface AuthedRouteChildren {
   AuthedStaffRoute: typeof AuthedStaffRoute
   AuthedStaffConferencesRoute: typeof AuthedStaffConferencesRoute
   AuthedAccountSchoolRoute: typeof AuthedAccountSchoolRoute
+  AuthedAssignmentsAssignmentIdRoute: typeof AuthedAssignmentsAssignmentIdRoute
   AuthedConferencesConferenceIdRoute: typeof AuthedConferencesConferenceIdRoute
   AuthedLessonPlansDateRoute: typeof AuthedLessonPlansDateRoute
   AuthedStudentsStudentIdRoute: typeof AuthedStudentsStudentIdRoute
+  AuthedAssignmentsIndexRoute: typeof AuthedAssignmentsIndexRoute
   AuthedConferencesIndexRoute: typeof AuthedConferencesIndexRoute
   AuthedLessonPlansIndexRoute: typeof AuthedLessonPlansIndexRoute
   AuthedSchoolIndexRoute: typeof AuthedSchoolIndexRoute
@@ -592,9 +633,11 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedStaffRoute: AuthedStaffRoute,
   AuthedStaffConferencesRoute: AuthedStaffConferencesRoute,
   AuthedAccountSchoolRoute: AuthedAccountSchoolRoute,
+  AuthedAssignmentsAssignmentIdRoute: AuthedAssignmentsAssignmentIdRoute,
   AuthedConferencesConferenceIdRoute: AuthedConferencesConferenceIdRoute,
   AuthedLessonPlansDateRoute: AuthedLessonPlansDateRoute,
   AuthedStudentsStudentIdRoute: AuthedStudentsStudentIdRoute,
+  AuthedAssignmentsIndexRoute: AuthedAssignmentsIndexRoute,
   AuthedConferencesIndexRoute: AuthedConferencesIndexRoute,
   AuthedLessonPlansIndexRoute: AuthedLessonPlansIndexRoute,
   AuthedSchoolIndexRoute: AuthedSchoolIndexRoute,

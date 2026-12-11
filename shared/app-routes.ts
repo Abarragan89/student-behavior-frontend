@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 export const APP_ROUTES = [
   'classes',
+  'assignments',
   'marks',
   'account',
   'lesson-plans',

@@ -65,6 +65,12 @@ import { StudentNameForm } from '#/components/forms/student-name-form'
 import { StudentReport } from '#/components/student-report'
 import { AccessRecordDialog } from '#/components/access-record-dialog'
 import { DownloadButton } from '#/components/download-button'
+import { DayAssignmentList } from '#/components/assignments/day-assignments'
+import {
+  dayTally,
+  studentAssignmentsQueryOptions,
+  tallyText,
+} from '#/lib/assignments'
 import { downloadStudent } from '#/lib/export'
 import { MarkRing, initials } from '#/components/student-card'
 import { usePrintTitle } from '#/hooks/usePrintTitle'
@@ -87,6 +93,14 @@ export const Route = createFileRoute('/_authed/students/$studentId')({
     void queryClient
       .query(
         studentMarksQueryOptions(params.studentId, deps.date ?? localDate()),
+      )
+      .catch(() => null)
+    void queryClient
+      .query(
+        studentAssignmentsQueryOptions(
+          params.studentId,
+          deps.date ?? localDate(),
+        ),
       )
       .catch(() => null)
   },
@@ -248,12 +262,20 @@ function StudentDay({
       date,
     ),
   )
-  // The day's own marks are needed; recent days print if they can, but
-  // aren't waited for when offline or failing.
+  // The day's assignments: due that day, or given that day with no due date.
+  const homework = useQuery(studentAssignmentsQueryOptions(student.id, date))
+  // Another day's, shown while this day's load, never go on paper.
+  const homeworkForDay = homework.isPlaceholderData ? undefined : homework.data
+  // The day's own marks are needed; recent days and assignments print if
+  // they can, but aren't waited for when offline or failing.
   const reportReady =
     marks.data !== undefined &&
     !marks.isPlaceholderData &&
-    !(trend.isPending && trend.fetchStatus === 'fetching')
+    !(trend.isPending && trend.fetchStatus === 'fetching') &&
+    !(
+      (homework.isPending || homework.isPlaceholderData) &&
+      homework.fetchStatus === 'fetching'
+    )
 
   const list = marks.data ?? []
   const positive = list.filter((m) => m.is_positive).length
@@ -468,6 +490,46 @@ function StudentDay({
           )}
         </Card>
 
+        {/* Only on days with assignments, so pages of teachers who don't
+            give any stay as they were. */}
+        {homework.data && homework.data.length > 0 ? (
+          <Card className={cardClass}>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-bold">Assignments</h2>
+              <p className="text-sm text-muted-foreground">
+                Due this day, or given this day with no due date.
+                {!readOnly && ' Mark them on the Assignments page.'}
+              </p>
+            </div>
+            <DayAssignmentList
+              assignments={homework.data}
+              classroomName={classroomName}
+              faded={homework.isPlaceholderData}
+            />
+            <p className="text-sm">{dayTallyText(homework.data)}</p>
+          </Card>
+        ) : homework.isError ? (
+          <Card className={cardClass}>
+            <div className="flex flex-col items-center gap-3 py-4 text-center">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <CircleAlert className="size-5 shrink-0 text-destructive" />
+                Couldn’t load this day’s assignments.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => void homework.refetch()}
+                disabled={homework.isFetching}
+                className="rounded-lg border-2 border-border font-bold"
+              >
+                <RefreshCw
+                  className={cn(homework.isFetching && 'animate-spin')}
+                />
+                Try again
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
         {list.length > 0 && (
           <Card className={cn(cardClass, 'gap-2')}>
             <h2 className="text-lg font-bold">All marks</h2>
@@ -568,6 +630,7 @@ function StudentDay({
           date={date}
           marks={list}
           trend={trend.data}
+          assignments={homeworkForDay}
           teacherName={teacherName}
           timeZone={zone}
           classroomName={classroomName}
@@ -575,6 +638,13 @@ function StudentDay({
       )}
     </>
   )
+}
+
+/** "2 of 3 complete · 1 half credit · 1 not marked". */
+function dayTallyText(assignments: Parameters<typeof dayTally>[0]) {
+  const t = dayTally(assignments)
+  const text = tallyText(t)
+  return t.notMarked > 0 ? `${text} · ${t.notMarked} not marked` : text
 }
 
 /** The day in three numbers: positive, negative, and the busiest hour. */

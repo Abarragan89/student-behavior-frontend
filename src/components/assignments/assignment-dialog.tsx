@@ -1,0 +1,250 @@
+import { useId } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { CircleAlert } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
+import { OfflineNote } from '#/components/offline-note'
+import { ResponsiveDialog } from '#/components/responsive-dialogue'
+import { ApiError } from '#/lib/api'
+import {
+  MAX_TITLE_LENGTH,
+  cacheAssignment,
+  createAssignment,
+  updateAssignment,
+} from '#/lib/assignments'
+import type { Assignment, AssignmentDetails } from '#/lib/assignments'
+import { isDateString } from '#/lib/day'
+import { useOnline } from '#/lib/online'
+
+const schema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Enter a name for the assignment.')
+    .max(
+      MAX_TITLE_LENGTH,
+      `Assignment names can be up to ${MAX_TITLE_LENGTH} characters.`,
+    ),
+  // The date input gives "" when it's cleared.
+  due: z
+    .string()
+    .refine((v) => v === '' || isDateString(v), 'Pick a real date.'),
+})
+
+type FormInput = z.input<typeof schema>
+type FormOutput = z.output<typeof schema>
+
+function errorMessage(error: unknown, editing: boolean) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return 'Your session has ended. Sign in again to save assignments.'
+    }
+    if (error.status === 404) {
+      return editing
+        ? 'This assignment is gone. It may have been deleted, or its class archived.'
+        : 'This class can’t be changed. It may have been archived.'
+    }
+    if (error.status === 409) {
+      return 'This class has as many assignments as it can hold. Delete old ones to add more.'
+    }
+    if (error.status === 400 || error.status === 422) {
+      return 'That name can’t be used. Try a different one.'
+    }
+    return 'Something went wrong saving the assignment. Please try again.'
+  }
+  // fetch() throws a TypeError when the server can't be reached.
+  return 'Couldn’t reach the server. Check your connection and try again.'
+}
+
+/**
+ * "New assignment", or editing one (`assignment` given): a name and an
+ * optional due date. Saved for the class the dialog was opened for.
+ */
+export function AssignmentDialog({
+  open,
+  onOpenChange,
+  classroomId,
+  assignment,
+  onSaved,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  classroomId: string
+  /** The assignment to edit; left out for a new one. */
+  assignment?: Assignment
+  /** After saving, with the assignment as the server has it. */
+  onSaved?: (saved: Assignment) => void
+}) {
+  const editing = !!assignment
+  return (
+    <ResponsiveDialog
+      isOpen={open}
+      setIsOpen={onOpenChange}
+      title={editing ? 'Edit assignment' : 'New assignment'}
+      description={
+        editing
+          ? 'Change the name or due date. Students’ marks stay the same.'
+          : 'Name the assignment, then mark each student complete, half credit or incomplete.'
+      }
+      keyboardAware
+    >
+      {/* Keyed so it starts from the assignment's values each time. */}
+      <AssignmentForm
+        key={`${assignment?.id ?? 'new'}-${open}`}
+        classroomId={classroomId}
+        assignment={assignment}
+        onSaved={(saved) => {
+          onOpenChange(false)
+          onSaved?.(saved)
+        }}
+      />
+    </ResponsiveDialog>
+  )
+}
+
+function AssignmentForm({
+  classroomId,
+  assignment,
+  onSaved,
+}: {
+  classroomId: string
+  assignment?: Assignment
+  onSaved: (saved: Assignment) => void
+}) {
+  const titleId = useId()
+  const dueId = useId()
+  const queryClient = useQueryClient()
+  const online = useOnline()
+  const editing = !!assignment
+
+  const form = useForm<FormInput, unknown, FormOutput>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      title: assignment?.title ?? '',
+      due: assignment?.due_on ?? '',
+    },
+  })
+  const { errors } = form.formState
+
+  const save = useMutation({
+    mutationFn: (details: AssignmentDetails) =>
+      assignment
+        ? updateAssignment(classroomId, assignment.id, details)
+        : createAssignment(classroomId, details),
+    onSuccess: (saved) => {
+      cacheAssignment(queryClient, classroomId, saved)
+      toast.success(
+        editing ? `Saved “${saved.title}”` : `Added “${saved.title}”`,
+      )
+      onSaved(saved)
+    },
+    onError: (error) => {
+      console.error('Saving the assignment failed:', error)
+      form.setError('root.server', {
+        message: errorMessage(error, editing),
+      })
+    },
+  })
+  const saving = save.isPending
+
+  return (
+    <form
+      onSubmit={form.handleSubmit(({ title, due }) =>
+        save.mutate({ title, due_on: due || null }),
+      )}
+      noValidate
+      className="flex flex-col gap-6"
+    >
+      <FieldGroup>
+        <Controller
+          name="title"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={titleId}>Assignment</FieldLabel>
+              <Input
+                {...field}
+                id={titleId}
+                aria-invalid={fieldState.invalid}
+                readOnly={saving}
+                placeholder="e.g. Worksheet p. 42"
+                autoComplete="off"
+                maxLength={MAX_TITLE_LENGTH}
+                className="h-11 rounded-lg border-2 border-border bg-card px-3 text-base"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="due"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={dueId}>Due date</FieldLabel>
+              <Input
+                {...field}
+                id={dueId}
+                type="date"
+                aria-invalid={fieldState.invalid}
+                readOnly={saving}
+                className="h-11 w-auto self-start rounded-lg border-2 border-border bg-card px-3 text-base font-bold"
+              />
+              <FieldDescription>Optional.</FieldDescription>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+      </FieldGroup>
+
+      {errors.root?.server && (
+        <Alert
+          variant="destructive"
+          className="*:data-[slot=alert-description]:text-foreground"
+        >
+          <CircleAlert />
+          <AlertTitle>Couldn’t save the assignment</AlertTitle>
+          <AlertDescription>{errors.root.server.message}</AlertDescription>
+        </Alert>
+      )}
+
+      <OfflineNote action="save assignments" />
+
+      <Button
+        type="submit"
+        disabled={saving || !online}
+        aria-busy={saving}
+        // The label stays in place (invisible) under the spinner, so the
+        // button keeps its exact size.
+        className={cn(
+          'relative h-11 rounded-lg border-2 border-border text-base font-bold shadow-sm',
+          saving && 'disabled:opacity-100',
+        )}
+      >
+        <span className={cn(saving && 'invisible')}>
+          {editing ? 'Save' : 'Add assignment'}
+        </span>
+        {saving && (
+          <Spinner
+            aria-label="Saving assignment"
+            className="absolute inset-0 m-auto size-5"
+          />
+        )}
+      </Button>
+    </form>
+  )
+}
