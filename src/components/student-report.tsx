@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { dayTally } from '#/lib/assignments'
+import type { AssignmentStatus, DayAssignment } from '#/lib/assignments'
 import {
   formatFullDate,
   formatHourSpan,
@@ -29,8 +32,9 @@ import { Wordmark } from '#/components/Wordmark'
 
 /**
  * One day of a student's marks as a printed report for the family: what
- * happened in plain words, the day as a left-to-right chart, every mark
- * listed, recent days for context, and lines to sign.
+ * happened in plain words, the day's assignments (when there are any), the
+ * day as a left-to-right chart, every mark listed, recent days for context,
+ * and lines to sign.
  *
  * It's on the page all the time but only shows on paper (`print:block`), so
  * the browser's own Print menu prints it too. Laid out for the paper, not the
@@ -45,6 +49,7 @@ export function StudentReport({
   date,
   marks,
   trend,
+  assignments,
   teacherName,
   timeZone: zone,
   classroomName,
@@ -54,6 +59,11 @@ export function StudentReport({
   marks: Array<Mark>
   /** The recent days, or undefined if they couldn't load (e.g. offline). */
   trend: DailyCounts | undefined
+  /**
+   * The student's assignments for the day. Left out when there are none, or
+   * they couldn't load: the section isn't printed then.
+   */
+  assignments?: Array<DayAssignment>
   teacherName: string
   timeZone: string
   /** The class a mark was given in, only when there's more than one. */
@@ -133,6 +143,10 @@ export function StudentReport({
           </div>
         )}
       </Section>
+
+      {assignments && assignments.length > 0 && (
+        <Assignments assignments={assignments} classroomName={classroomName} />
+      )}
 
       <div className="grid grid-cols-2 gap-6">
         <Section title="What the marks were for">
@@ -318,6 +332,93 @@ function TypeGroup({
       )}
     </div>
   )
+}
+
+/** The statuses on paper ("Not checked yet" where the app says "Not marked"). */
+const REPORT_STATUS: Record<AssignmentStatus, string> = {
+  complete: 'Complete',
+  half_credit: 'Half credit',
+  incomplete: 'Incomplete',
+}
+
+/**
+ * The day's assignments, each with its status in words and a mark that reads
+ * in black and white: ✓ complete, ½ half credit, ✗ incomplete, – not
+ * checked yet.
+ */
+function Assignments({
+  assignments,
+  classroomName,
+}: {
+  assignments: Array<DayAssignment>
+  classroomName?: (classroomId: string) => string | undefined
+}) {
+  const t = dayTally(assignments)
+  const parts = [`${t.complete} of ${t.total} complete`]
+  if (t.half_credit > 0) parts.push(`${t.half_credit} half credit`)
+  if (t.incomplete > 0) parts.push(`${t.incomplete} incomplete`)
+  if (t.notMarked > 0) parts.push(`${t.notMarked} not checked yet`)
+
+  return (
+    <Section title="Assignments" className="break-inside-avoid">
+      {/* One says it all in its own row. */}
+      {t.total > 1 && <p className="mb-0.5 font-bold">{parts.join(' · ')}</p>}
+      <ul className="columns-2 gap-x-6">
+        {assignments.map((a) => (
+          <li
+            key={a.id}
+            className="grid break-inside-avoid grid-cols-[8.75em_1fr] items-start gap-x-2 border-b border-neutral-300 py-0.5"
+          >
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <ReportStatusMark status={a.status} />
+              {a.status ? REPORT_STATUS[a.status] : 'Not checked yet'}
+            </span>
+            <span className="min-w-0 font-bold break-words">
+              {a.title}
+              {classroomName && (
+                <span className="block text-[8pt] font-normal text-neutral-600">
+                  {classroomName(a.classroom_id)}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
+function ReportStatusMark({ status }: { status: AssignmentStatus | null }) {
+  const size = 'size-[0.95em] shrink-0'
+  if (status === 'complete') {
+    return (
+      <Check
+        aria-hidden
+        strokeWidth={3.5}
+        className={cn(size, 'text-report-positive')}
+      />
+    )
+  }
+  if (status === 'incomplete') {
+    return (
+      <X
+        aria-hidden
+        strokeWidth={3.5}
+        className={cn(size, 'text-report-negative')}
+      />
+    )
+  }
+  if (status === 'half_credit') {
+    return (
+      <span
+        aria-hidden
+        className="w-[0.95em] shrink-0 text-center leading-none font-black"
+      >
+        ½
+      </span>
+    )
+  }
+  return <Minus aria-hidden className={cn(size, 'text-neutral-500')} />
 }
 
 /** The last school days side by side, so one day can be seen in context. */

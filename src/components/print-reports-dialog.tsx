@@ -8,6 +8,8 @@ import type { Student } from '#/lib/auth'
 import { isDateString, useToday } from '#/lib/day'
 import { classReportsQueryOptions } from '#/lib/students'
 import type { ClassReports } from '#/lib/students'
+import { classReportAssignmentsQueryOptions } from '#/lib/assignments'
+import type { DayAssignment } from '#/lib/assignments'
 import { OfflineNote } from '#/components/offline-note'
 import { ResponsiveDialog } from '#/components/responsive-dialogue'
 
@@ -17,13 +19,15 @@ export type ReportsToPrint = {
   date: string
   students: Array<Student>
   data: ClassReports
+  /** The day's assignments of everyone in the class. */
+  assignments: Array<DayAssignment>
 }
 
 /**
  * Print the picked students' behavior reports (see StudentReport), one page
- * each. The class's reports load in one request when it opens; the Print
- * button then starts the print straight from its tap, since browsers can
- * refuse a print that starts later.
+ * each. The class's reports load in one request when it opens, and its
+ * assignments for the day in another; the Print button then starts the print
+ * straight from its tap, since browsers can refuse a print that starts later.
  *
  * Starts on today, with a day field for printing another day. Students with
  * no marks that day are left out unless the teacher unticks "Skip".
@@ -47,7 +51,7 @@ export function PrintReportsDialog({
       isOpen={open}
       setIsOpen={onOpenChange}
       title="Print reports"
-      description="One page per student for their family: the day’s marks, their recent days, and lines to sign."
+      description="One page per student for their family: the day’s marks and assignments, their recent days, and lines to sign."
       showDescription
     >
       {open && (
@@ -76,8 +80,18 @@ function PrintReportsSteps({
   const dayId = useId()
 
   const reports = useQuery(classReportsQueryOptions(classroomId, date))
+  const assignments = useQuery(
+    classReportAssignmentsQueryOptions(classroomId, date),
+  )
   // Not while refetching: what's cached may be missing a mark just given.
-  const ready = reports.data !== undefined && !reports.isFetching
+  const ready =
+    reports.data !== undefined &&
+    !reports.isFetching &&
+    assignments.data !== undefined &&
+    !assignments.isFetching
+  const failed =
+    (reports.isError && !reports.isFetching) ||
+    (assignments.isError && !assignments.isFetching)
 
   // Students who've left the class since they were picked aren't in the
   // reports, and are left out.
@@ -134,7 +148,7 @@ function PrintReportsSteps({
             </p>
           )}
         </>
-      ) : reports.isError && !reports.isFetching ? (
+      ) : failed ? (
         <div className="flex flex-col items-start gap-3">
           <p
             role="alert"
@@ -145,14 +159,18 @@ function PrintReportsSteps({
           </p>
           <Button
             variant="outline"
-            onClick={() => void reports.refetch()}
+            onClick={() => {
+              if (reports.isError) void reports.refetch()
+              if (assignments.isError) void assignments.refetch()
+            }}
             className="h-10 rounded-lg border-2 border-border bg-card font-bold"
           >
             <RefreshCw />
             Try again
           </Button>
         </div>
-      ) : reports.fetchStatus === 'paused' ? null : (
+      ) : reports.fetchStatus === 'paused' ||
+        assignments.fetchStatus === 'paused' ? null : (
         <p
           role="status"
           className="flex items-center gap-2 text-sm font-medium text-muted-foreground"
@@ -167,12 +185,13 @@ function PrintReportsSteps({
         <OfflineNote action="print reports" />
         <Button
           onClick={() => {
-            if (!reports.data) return
+            if (!reports.data || !assignments.data) return
             onPrint({
               classroomId,
               date,
               students: toPrint,
               data: reports.data,
+              assignments: assignments.data,
             })
           }}
           disabled={!ready || toPrint.length === 0}
