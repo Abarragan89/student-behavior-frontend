@@ -240,7 +240,7 @@ function AssignmentRow({
           </div>
           <div className="flex items-center gap-3">
             <span className="shrink-0 text-sm text-muted-foreground">
-              {whenLabel(a, today)}
+              {a.category} · {whenLabel(a, today)}
             </span>
             {/* Right-aligned under the count: the same place on every row. */}
             <CompletionBar tally={t} className="ml-auto h-2 max-w-40 flex-1" />

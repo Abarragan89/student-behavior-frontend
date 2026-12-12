@@ -5,7 +5,7 @@ import { meQueryOptions } from './auth'
 import type { Me } from './auth'
 import { timeZone } from './marks'
 import type { Mark } from './marks'
-import { schoolDaysEnding } from './mark-stats'
+import type { PeriodRange } from './report-period'
 
 // One student, for their own page. Names are stored encrypted by the
 // backend; they're only plain text in its responses.
@@ -77,6 +77,30 @@ export function studentMarksQueryOptions(studentId: string, date: string) {
   })
 }
 
+/**
+ * A student's marks over several days (a weekly or monthly report), from
+ * all of the teacher's classes, earliest first. Shares the day list's key
+ * prefix, so deleting a mark or changing its note updates these too.
+ */
+export function studentMarksRangeQueryOptions(
+  studentId: string,
+  from: string,
+  to: string,
+) {
+  return queryOptions({
+    queryKey: ['student-marks', studentId, from, to],
+    queryFn: () => {
+      const params = new URLSearchParams({ from, to, tz: timeZone() })
+      return apiGet<Array<Mark>>(
+        `/students/${encodeURIComponent(studentId)}/marks?${params}`,
+      )
+    },
+    // A mark given a moment ago belongs on the paper.
+    staleTime: 0,
+    retry: retryServerErrors,
+  })
+}
+
 /** A student's + and − counts for each day of a range. */
 export type DailyCounts = {
   timezone: string
@@ -108,7 +132,7 @@ export function studentDailyQueryOptions(
   })
 }
 
-/** How many school days the student page's chart and the printed report show. */
+/** How many school days the student page's chart shows. */
 export const REPORT_DAYS = 10
 
 /**
@@ -119,12 +143,15 @@ export const REPORT_DAYS = 10
 export type ClassReports = {
   timezone: string
   from: string
-  to: string // the report's day
+  to: string // the report's (last) day
   students: Array<{
     student_id: string
     /** The teacher's classes they're in, oldest first. */
     classroom_ids: Array<string>
-    /** The day's marks, earliest first, from any of the teacher's classes. */
+    /**
+     * The report's marks, earliest first, from any of the teacher's
+     * classes: the day's, or the whole week's or month's.
+     */
     marks: Array<Mark>
     /** One per day from `from` to `to`, oldest first. */
     days: DailyCounts['days']
@@ -132,18 +159,30 @@ export type ClassReports = {
 }
 
 /**
- * A class's reports for one day, with the school days leading up to it.
- * Always refetched when asked for (staleTime 0), so a mark given a moment
- * ago is on the paper. Not saved on the device (see SAVED_QUERIES).
+ * A class's reports: every mark of the day, week or month, and a count for
+ * each of its days. Always refetched when asked for (staleTime
+ * 0), so a mark given a moment ago is on the paper. Not saved on the device
+ * (see SAVED_QUERIES).
  */
-export function classReportsQueryOptions(classroomId: string, date: string) {
+export function classReportsQueryOptions(
+  classroomId: string,
+  range: PeriodRange,
+) {
   return queryOptions({
-    queryKey: ['class-reports', classroomId, date],
+    queryKey: [
+      'class-reports',
+      classroomId,
+      range.period,
+      range.from,
+      range.to,
+    ],
     queryFn: () => {
       const params = new URLSearchParams({
-        from: schoolDaysEnding(date, REPORT_DAYS)[0],
-        to: date,
+        from: range.from,
+        to: range.to,
         tz: timeZone(),
+        // Every mark of the period, not just its last day's.
+        marks_from: range.from,
       })
       return apiGet<ClassReports>(
         `/classrooms/${encodeURIComponent(classroomId)}/reports?${params}`,

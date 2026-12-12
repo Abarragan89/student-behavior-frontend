@@ -2,8 +2,8 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { apiDelete, apiGet, apiPatch, apiPost } from './api'
 
-// Co-teachers: a teacher shares their classes, lesson plans and conferences
-// with another signed-in teacher, feature by feature. The co-teacher switches
+// Co-teachers: a teacher shares their classes, assignments, lesson plans and
+// conferences with another signed-in teacher, feature by feature. The co-teacher switches
 // into that teacher's space (workspace.ts); the server checks every request.
 
 // ---------- What can be shared ----------
@@ -24,6 +24,11 @@ export const FEATURES = [
     description: 'Rosters, student pages and giving marks.',
   },
   {
+    key: 'assignments',
+    label: 'Assignments',
+    description: 'Assignments and grading. Needs Classes: View or Edit too.',
+  },
+  {
     key: 'lesson_plans',
     label: 'Lesson plans',
     description:
@@ -38,6 +43,16 @@ export const FEATURES = [
 
 export type FeatureKey = (typeof FEATURES)[number]['key']
 
+/**
+ * Features that only work with another one shared too: assignments live in
+ * classes (the server asks for Classes: View on every assignment route).
+ * Without it the feature counts as No access, and taking it away takes
+ * this one too.
+ */
+export const FEATURE_NEEDS: Partial<Record<FeatureKey, FeatureKey>> = {
+  assignments: 'classes',
+}
+
 /** Feature → level. A feature that's left out has no access. */
 export type Permissions = Partial<Record<FeatureKey, 'view' | 'edit'>>
 
@@ -47,19 +62,31 @@ export const LEVELS: ReadonlyArray<{ value: Level; label: string }> = [
   { value: 'edit', label: 'Edit' },
 ]
 
+/** What a co-teacher may do with f: No access when what it needs isn't shared. */
 export function levelOf(p: Permissions | undefined, f: FeatureKey): Level {
+  const need = FEATURE_NEEDS[f]
+  if (need && levelOf(p, need) === 'none') return 'none'
   return p?.[f] ?? 'none'
 }
 
-/** Sets one feature's level, leaving the others as they were. */
+/**
+ * Sets one feature's level, leaving the others as they were, except those
+ * that need it: No access on Classes takes Assignments away too.
+ */
 export function withLevel(
   p: Permissions,
   f: FeatureKey,
   level: Level,
 ): Permissions {
   const next = { ...p }
-  if (level === 'none') delete next[f]
-  else next[f] = level
+  if (level === 'none') {
+    delete next[f]
+    for (const [dependent, need] of Object.entries(FEATURE_NEEDS)) {
+      if (need === f) delete next[dependent as FeatureKey]
+    }
+  } else {
+    next[f] = level
+  }
   return next
 }
 

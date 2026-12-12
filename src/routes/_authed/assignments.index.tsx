@@ -23,9 +23,19 @@ import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { AssignmentDialog } from '#/components/assignments/assignment-dialog'
 import { CompletionBar } from '#/components/assignments/completion-bar'
+import { CategoriesDialog } from '#/components/assignments/categories'
+import {
+  CategoryFilter,
+  matchesCategory,
+  shownCategory,
+} from '#/components/assignments/category-filter'
 import { OfflineNote } from '#/components/offline-note'
 import { SwitchClassDialog } from '#/components/switch-class-dialog'
 import { useClassroomSwitch } from '#/hooks/useClassroomSwitch'
+import {
+  categoriesQueryOptions,
+  categoryOptions,
+} from '#/lib/assignment-categories'
 import {
   assignmentsQueryOptions,
   formatDue,
@@ -33,26 +43,29 @@ import {
   tallyText,
 } from '#/lib/assignments'
 import type { Assignment } from '#/lib/assignments'
+import type { AssignmentCategory } from '#/lib/assignment-categories'
 import { meQueryOptions } from '#/lib/auth'
 import type { Me, OpenClassroom, Student } from '#/lib/auth'
 import { useOnline } from '#/lib/online'
 import { canEdit, mayLoad } from '#/lib/workspace'
 
 // /assignments: the open class's assignments, newest first, each with how
-// many students got complete, half credit or incomplete. Opening one marks
-// students down. Reached from the bottom of the Classes page.
+// many students got complete, half credit or incomplete, and a filter by
+// category (which editors can add to, rename and delete). Opening one marks
+// students down. Reached from "See all" in the Classes page's Assignments
+// section.
 export const Route = createFileRoute('/_authed/assignments/')({
-  // Assignments are part of Classes: a co-teacher needs at least View on
-  // Classes (_authed.tsx checks).
-  staticData: { feature: { key: 'classes', level: 'view' } },
+  // A co-teacher needs at least View on Assignments (_authed.tsx checks).
+  staticData: { feature: { key: 'assignments', level: 'view' } },
   loader: ({ context: { queryClient } }) => {
-    if (!mayLoad(queryClient, 'classes')) return
+    if (!mayLoad(queryClient, 'assignments')) return
     const classroomId = queryClient.getQueryData(meQueryOptions.queryKey)
       ?.classroom?.id
     if (!classroomId) return
     void queryClient
       .query(assignmentsQueryOptions(classroomId))
       .catch(() => null)
+    void queryClient.query(categoriesQueryOptions).catch(() => null)
   },
   component: AssignmentsPage,
 })
@@ -91,9 +104,12 @@ function AssignmentsContent({
   const online = useOnline()
   // A co-teacher with View only, or a school administrator: see who
   // did what, change nothing.
-  const editable = canEdit(me, 'classes')
+  const editable = canEdit(me, 'assignments')
   const navigate = Route.useNavigate()
   const [creating, setCreating] = useState(false)
+  const [category, setCategory] = useState('all')
+  const [editingCategories, setEditingCategories] = useState(false)
+  const categories = useQuery(categoriesQueryOptions)
 
   // The same class switching as the Classes page: picking another class
   // makes it the open one there too.
@@ -198,13 +214,16 @@ function AssignmentsContent({
             )}
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {list.data.map((a) => (
-              <li key={a.id}>
-                <AssignmentCard assignment={a} roster={classroom.students} />
-              </li>
-            ))}
-          </ul>
+          <FilteredList
+            assignments={list.data}
+            categories={categories.data}
+            value={category}
+            onChange={setCategory}
+            onEditCategories={
+              editable ? () => setEditingCategories(true) : undefined
+            }
+            roster={classroom.students}
+          />
         )
       ) : list.isError ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -251,6 +270,13 @@ function AssignmentsContent({
         />
       )}
 
+      {editable && (
+        <CategoriesDialog
+          open={editingCategories}
+          onOpenChange={setEditingCategories}
+        />
+      )}
+
       <SwitchClassDialog
         classrooms={me.classrooms}
         openId={shownId}
@@ -259,6 +285,68 @@ function AssignmentsContent({
         onPick={select}
       />
     </main>
+  )
+}
+
+/** The category chips, and the assignments in the one picked. */
+function FilteredList({
+  assignments,
+  categories,
+  value,
+  onChange,
+  onEditCategories,
+  roster,
+}: {
+  assignments: Array<Assignment>
+  /** The teacher's categories; undefined while they load. */
+  categories: Array<AssignmentCategory> | undefined
+  value: string
+  onChange: (value: string) => void
+  onEditCategories?: () => void
+  roster: Array<Student>
+}) {
+  const options = categoryOptions(categories, assignments)
+  const shown = shownCategory(value, options)
+  return (
+    <div className="flex flex-col gap-4">
+      <CategoryFilter
+        value={shown}
+        onChange={onChange}
+        options={options}
+        onEdit={onEditCategories}
+      />
+      <AssignmentList
+        assignments={assignments.filter((a) =>
+          matchesCategory(a.category_id, shown),
+        )}
+        roster={roster}
+      />
+    </div>
+  )
+}
+
+function AssignmentList({
+  assignments,
+  roster,
+}: {
+  assignments: Array<Assignment>
+  roster: Array<Student>
+}) {
+  if (assignments.length === 0) {
+    return (
+      <p className="py-8 text-center font-medium text-muted-foreground">
+        No assignments in this category yet.
+      </p>
+    )
+  }
+  return (
+    <ul className="flex flex-col gap-3">
+      {assignments.map((a) => (
+        <li key={a.id}>
+          <AssignmentCard assignment={a} roster={roster} />
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -282,11 +370,10 @@ function AssignmentCard({
           <h2 className="min-w-0 text-lg font-bold wrap-break-word">
             {a.title}
           </h2>
-          {a.due_on && (
-            <span className="text-sm text-muted-foreground">
-              {formatDue(a.due_on)}
-            </span>
-          )}
+          <span className="text-sm text-muted-foreground">
+            {a.category}
+            {a.due_on && ` · ${formatDue(a.due_on)}`}
+          </span>
         </div>
         <CompletionBar tally={t} />
         <div className="flex flex-wrap items-center gap-2">

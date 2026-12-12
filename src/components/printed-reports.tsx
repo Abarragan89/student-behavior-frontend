@@ -2,13 +2,16 @@ import type { ClassroomTab } from '#/lib/auth'
 import type { DayAssignment } from '#/lib/assignments'
 import type { StudentDetail } from '#/lib/students'
 import { usePrintTitle } from '#/hooks/usePrintTitle'
+import { periodFileTitle } from '#/lib/report-period'
 import type { ReportsToPrint } from '#/components/print-reports-dialog'
+import { PeriodReport } from '#/components/period-report'
 import { StudentReport } from '#/components/student-report'
 
 /**
- * Several students' behavior reports on paper, each starting a new page
- * (.report-page in styles.css), in roster order. On the page only while
- * printing, like StudentReport itself. Names the saved PDF after the class.
+ * Several students' reports on paper (daily, weekly or monthly), each
+ * starting a new page (.report-page in styles.css), in roster order. On the
+ * page only while printing, like the reports themselves. Names the saved PDF
+ * after the class.
  */
 export function PrintedReports({
   reports,
@@ -22,8 +25,11 @@ export function PrintedReports({
   classrooms: Array<Pick<ClassroomTab, 'id' | 'name'>>
   teacherName: string
 }) {
-  const { date, data } = reports
-  usePrintTitle(`Behavior reports – ${className} – ${date}`)
+  const { range, data } = reports
+  // "Weekly report – Period 3 – 2026-12-07", with "reports" for several.
+  usePrintTitle(
+    periodFileTitle(range, className).replace(' report ', ' reports '),
+  )
 
   const names = new Map(classrooms.map((c) => [c.id, c.name]))
   const byId = new Map(data.students.map((s) => [s.student_id, s]))
@@ -48,25 +54,37 @@ export function PrintedReports({
             return name ? [{ id, name }] : []
           }),
         }
+        // Only label marks with their class when there's more than one.
+        const classroomName =
+          detail.classrooms.length > 1
+            ? (id: string) => names.get(id)
+            : undefined
+        if (range.period !== 'day') {
+          return (
+            <div key={student.id} className="report-page">
+              <PeriodReport
+                range={{ ...range, period: range.period }}
+                student={detail}
+                marks={report.marks}
+                days={report.days}
+                assignments={assignmentsOf.get(student.id)}
+                teacherName={teacherName}
+                timeZone={data.timezone}
+                classroomName={classroomName}
+              />
+            </div>
+          )
+        }
         return (
           <div key={student.id} className="report-page">
             <StudentReport
               student={detail}
-              date={date}
+              date={range.to}
               marks={report.marks}
-              trend={{
-                timezone: data.timezone,
-                from: data.from,
-                to: data.to,
-                days: report.days,
-              }}
               assignments={assignmentsOf.get(student.id)}
               teacherName={teacherName}
               timeZone={data.timezone}
-              // Only label marks with their class when there's more than one.
-              classroomName={
-                detail.classrooms.length > 1 ? (id) => names.get(id) : undefined
-              }
+              classroomName={classroomName}
             />
           </div>
         )

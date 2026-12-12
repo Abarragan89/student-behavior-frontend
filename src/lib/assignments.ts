@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './api'
+import { byName } from './assignment-categories'
 import { addDays, parseDate } from './day'
 import { SHARED_STALE_MS } from './freshness'
 import { localDate, timeZone } from './marks'
@@ -47,6 +48,12 @@ type StatusLists = Record<AssignmentStatus, Array<string>>
 export type Assignment = StatusLists & {
   id: string
   title: string
+  /**
+   * Its category (see assignment-categories.ts) and that category's name.
+   * It may be one the teacher has since deleted.
+   */
+  category_id: string
+  category: string
   /** The day it's due ("2026-12-18"), or null. */
   due_on: string | null
   created_at: string
@@ -109,6 +116,17 @@ export function tally(
   return out
 }
 
+/**
+ * A student's grade, as a whole percent: complete counts fully, half credit
+ * half, incomplete not at all. Assignments not marked yet are left out, so
+ * the grade doesn't drop before they're graded. null if none are graded.
+ */
+export function gradePercent(t: Tally): number | null {
+  const graded = t.complete + t.half_credit + t.incomplete
+  if (graded === 0) return null
+  return Math.round(((t.complete + t.half_credit / 2) / graded) * 100)
+}
+
 /** "18 of 25 complete · 2 half credit · 3 incomplete". */
 export function tallyText(t: Tally) {
   const parts = [`${t.complete} of ${t.total} complete`]
@@ -117,7 +135,7 @@ export function tallyText(t: Tally) {
   return parts.join(' · ')
 }
 
-/** One student's day: how many of their assignments are in each state. */
+/** One student's assignments: how many are in each state. */
 export function dayTally(
   assignments: Array<{ status: AssignmentStatus | null }>,
 ): Tally {
@@ -153,9 +171,20 @@ export function formatDue(due: string) {
 export const PREVIEW_COUNT = 5
 
 /**
- * A short label for a row on the Classes page: "Due today", "Due tomorrow",
- * "Due Fri, Dec 18"; or, with no due date, when it was added: "Added
- * today", "Added Dec 9". The year shows only when it isn't this year.
+ * An assignment's day: when it's due, or the day it was added (on this
+ * device's calendar) when it has no due date. Date ranges and a day's
+ * report go by it.
+ */
+export function assignmentDay(
+  assignment: Pick<Assignment, 'due_on' | 'created_at'>,
+) {
+  return assignment.due_on ?? localDate(new Date(assignment.created_at))
+}
+
+/**
+ * A short label for a row: "Due today", "Due tomorrow", "Due Fri, Dec 18";
+ * or, with no due date, when it was added: "Added today", "Added Dec 9".
+ * The year shows only when it isn't this year.
  */
 export function whenLabel(
   assignment: Pick<Assignment, 'due_on' | 'created_at'>,
@@ -163,7 +192,7 @@ export function whenLabel(
 ) {
   const due = assignment.due_on
   const prefix = due ? 'Due' : 'Added'
-  const day = due ?? localDate(new Date(assignment.created_at))
+  const day = assignmentDay(assignment)
   if (day === today) return `${prefix} today`
   if (day === addDays(today, 1)) return `${prefix} tomorrow`
   if (day === addDays(today, -1)) return `${prefix} yesterday`
@@ -180,10 +209,10 @@ export function whenLabel(
   })}`
 }
 
-// ---------- One day, for the student page and printed reports ----------
+// ---------- One student, for their page and printed reports ----------
 
 /**
- * One student's status on one assignment of a day. An assignment's day is
+ * One student's status on one of their assignments. An assignment's day is
  * its due date, or the day it was added when it has none.
  */
 export type DayAssignment = {
@@ -191,58 +220,117 @@ export type DayAssignment = {
   id: string
   classroom_id: string
   title: string
+  category_id: string
+  category: string
   due_on: string | null
   created_at: string
   status: AssignmentStatus | null
+  /** Its class is archived: the status can't be changed. */
+  archived: boolean
 }
 
 // 4xx (gone, not theirs) won't change on a retry.
 const retryServerErrors = (failureCount: number, error: Error) =>
   !(error instanceof ApiError && error.status < 500) && failureCount < 2
 
-async function getDay(url: string, date: string) {
-  // The teacher's time zone says what day one without a due date was added.
-  const params = new URLSearchParams({ date, tz: timeZone() })
-  return (
-    await apiGet<{ assignments: Array<DayAssignment> }>(`${url}?${params}`)
-  ).assignments
+/**
+ * Only the day's, from a student's list: what their printed report lists.
+ * Keeps the list's order (by class, oldest first).
+ */
+export function onDay(assignments: Array<DayAssignment>, date: string) {
+  return assignments.filter((a) => assignmentDay(a) === date)
+}
+
+/** Only those whose day is from `from` to `to`: a weekly or monthly report's. */
+export function inRange(
+  assignments: Array<DayAssignment>,
+  from: string,
+  to: string,
+) {
+  return assignments.filter((a) => {
+    const day = assignmentDay(a)
+    return day >= from && day <= to
+  })
+}
+
+/** One category's assignments, counted up for a report: a grade, its parts. */
+export type CategoryGrade = {
+  categoryId: string
+  name: string
+  tally: Tally
+  /** gradePercent of the tally: null when none are graded yet. */
+  percent: number | null
 }
 
 /**
- * A student's assignments for one day, from each of the teacher's classes
- * they're in: by class, oldest first.
+ * A student's assignments counted by category, by name (the order
+ * categories show in everywhere), leaving out categories with none.
  */
-export function studentAssignmentsQueryOptions(
-  studentId: string,
-  date: string,
-) {
+export function gradesByCategory(
+  assignments: Array<DayAssignment>,
+): Array<CategoryGrade> {
+  const groups = new Map<string, Array<DayAssignment>>()
+  for (const a of assignments) {
+    const these = groups.get(a.category_id)
+    if (these) these.push(a)
+    else groups.set(a.category_id, [a])
+  }
+  return [...groups.entries()]
+    .map(([categoryId, these]) => {
+      const t = dayTally(these)
+      return {
+        categoryId,
+        name: these[0].category,
+        tally: t,
+        percent: gradePercent(t),
+      }
+    })
+    .sort(byName)
+}
+
+/**
+ * Every one of a student's assignments, from each of the teacher's classes
+ * they're in: by class, oldest first. Their page filters these by category and
+ * dates on the device, so the grade changes the moment a filter does.
+ */
+export function studentAssignmentsQueryOptions(studentId: string) {
   return queryOptions({
-    queryKey: ['student-assignments', studentId, date],
-    queryFn: () =>
-      getDay(`/students/${encodeURIComponent(studentId)}/assignments`, date),
-    // Moving to another day keeps the old one on screen (faded) until the
-    // new one arrives, like the day's marks. Same student only.
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === studentId ? previous : undefined,
+    queryKey: ['student-assignments', studentId],
+    queryFn: async () =>
+      (
+        await apiGet<{ assignments: Array<DayAssignment> }>(
+          `/students/${encodeURIComponent(studentId)}/assignments`,
+        )
+      ).assignments,
+    // Marked on other devices too, like the class's list.
+    staleTime: SHARED_STALE_MS,
     retry: retryServerErrors,
   })
 }
 
 /**
- * The day's assignments of everyone in a class, for its printed reports.
- * Always read afresh when asked for, like the reports themselves.
+ * Everyone in a class's assignments for their printed reports: the day's,
+ * or the week's or month's (each assignment's day is in it). Always read
+ * afresh when asked for, like the reports themselves.
  */
 export function classReportAssignmentsQueryOptions(
   classroomId: string,
-  date: string,
+  range: { from: string; to: string },
 ) {
   return queryOptions({
-    queryKey: ['class-report-assignments', classroomId, date],
-    queryFn: () =>
-      getDay(
-        `/classrooms/${encodeURIComponent(classroomId)}/reports/assignments`,
-        date,
-      ),
+    queryKey: ['class-report-assignments', classroomId, range.from, range.to],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        from: range.from,
+        to: range.to,
+        tz: timeZone(),
+      })
+      return (
+        await apiGet<{ assignments: Array<DayAssignment> }>(
+          `/classrooms/${encodeURIComponent(classroomId)}/reports/assignments?${params}`,
+        )
+      ).assignments
+    },
     staleTime: 0,
     retry: retryServerErrors,
   })
@@ -250,8 +338,8 @@ export function classReportAssignmentsQueryOptions(
 
 /**
  * After an assignment or a status changes: student pages not on screen
- * read their day afresh when next opened, instead of showing the old
- * statuses first.
+ * read their assignments afresh when next opened, instead of showing the
+ * old statuses first.
  */
 export function forgetDayAssignments(queryClient: QueryClient) {
   queryClient.removeQueries({
@@ -263,7 +351,11 @@ export function forgetDayAssignments(queryClient: QueryClient) {
 // ---------- Changing ----------
 
 /** What the teacher types for an assignment. */
-export type AssignmentDetails = { title: string; due_on: string | null }
+export type AssignmentDetails = {
+  title: string
+  category_id: string
+  due_on: string | null
+}
 
 function path(classroomId: string, assignmentId?: string) {
   const base = `/classrooms/${encodeURIComponent(classroomId)}/assignments`
@@ -277,7 +369,7 @@ export function createAssignment(
   return apiPost<Assignment>(path(classroomId), details)
 }
 
-/** Replaces the title and due date. Who's marked stays. */
+/** Replaces the title, category and due date. Who's marked stays. */
 export function updateAssignment(
   classroomId: string,
   assignmentId: string,
@@ -325,6 +417,23 @@ export function setStatuses(
     { statuses: changes },
     { space },
   )
+}
+
+/** What to tell the teacher when saving a status fails. */
+export function statusErrorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return 'Your session has ended. Sign in again to mark students.'
+    }
+    if (error.status === 404) {
+      return 'This assignment was deleted, or its class archived.'
+    }
+    if (error.status === 429) {
+      return 'That’s a lot of taps at once. Wait a moment, then try again.'
+    }
+    return 'Couldn’t save that. Please try again.'
+  }
+  return 'Couldn’t save that. Check your connection and try again.'
 }
 
 /** Every status change shares this key (see useSetStatuses). */
