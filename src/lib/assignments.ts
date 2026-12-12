@@ -260,15 +260,28 @@ export function deleteAssignment(classroomId: string, assignmentId: string) {
   return apiDelete(path(classroomId, assignmentId))
 }
 
-/** One student marked down; 'unmarked' takes their status away. */
+/**
+ * One student marked down; 'unmarked' takes their status away. expected is
+ * what the screen showed for them: if someone else has changed the student
+ * since (a co-teacher grading at the same time), the server skips this
+ * change instead of saving over theirs.
+ */
 export type StatusChange = {
   student_id: string
   status: AssignmentStatus | 'unmarked'
+  expected?: AssignmentStatus | 'unmarked'
+}
+
+/** A change the server skipped, with the student's status now. */
+export type SkippedChange = {
+  student_id: string
+  status: AssignmentStatus | null
 }
 
 /**
  * Marks students down. Students not named keep their status. space is the
  * space the tap was made in, so a switch while it waits can't re-aim it.
+ * Resolves to the changes skipped because the student had changed since.
  */
 export function setStatuses(
   classroomId: string,
@@ -276,7 +289,7 @@ export function setStatuses(
   changes: Array<StatusChange>,
   space: string | null,
 ) {
-  return apiPut<void>(
+  return apiPut<{ skipped: Array<SkippedChange> }>(
     `${path(classroomId, assignmentId)}/statuses`,
     { statuses: changes },
     { space },

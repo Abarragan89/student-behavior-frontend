@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiErrorFrom } from './api'
+import { POLL_AFTER, SseParser, WATCHDOG_MS, backoff, isHidden } from './sse'
+import type { StreamStatus } from './sse'
 import {
   acceptView,
   familyViewQueryOptions,
@@ -18,74 +20,6 @@ import type { FamilyView } from './conference-link'
 // page falls back to asking every 30 seconds (see family-page.tsx), and a
 // move is checked by the server either way: live updates only save families
 // a refused tap.
-
-export type StreamStatus =
-  | 'connecting'
-  | 'live'
-  | 'reconnecting'
-  /** The stream keeps failing; the page is asking every 30 seconds. */
-  | 'polling'
-  /** The tab is in the background. */
-  | 'paused'
-  /** The code was replaced, or the student or conference removed. */
-  | 'gone'
-  /** Every time is over: nothing left to watch. */
-  | 'ended'
-
-/** Read through a function, so TypeScript doesn't assume it stays the same. */
-const isHidden = () => document.visibilityState === 'hidden'
-
-/** No bytes for this long (heartbeats come every 20s): the stream is stuck. */
-const WATCHDOG_MS = 45_000
-/** Failures in a row before the page starts asking on its own. */
-const POLL_AFTER = 3
-
-/** 1s, 2s, 4s… up to 30s, spread out so a school's phones don't retry at once. */
-function backoff(failures: number) {
-  const cap = Math.min(30_000, 1000 * 2 ** Math.max(0, failures - 1))
-  return 500 + Math.random() * cap
-}
-
-export type SseEvent = { event: string; data: string }
-
-/**
- * Splits a Server-Sent Events stream into events. Text arrives in arbitrary
- * pieces; push each piece and get back the events it completed. Comment
- * lines (heartbeats) produce nothing.
- */
-export class SseParser {
-  private buffer = ''
-  private event = ''
-  private data: Array<string> = []
-
-  push(chunk: string): Array<SseEvent> {
-    this.buffer += chunk
-    const lines = this.buffer.split(/\r\n|\r|\n/)
-    // The last piece may be half a line.
-    this.buffer = lines.pop() ?? ''
-    const out: Array<SseEvent> = []
-    for (const line of lines) {
-      if (line === '') {
-        if (this.data.length > 0 || this.event) {
-          out.push({
-            event: this.event || 'message',
-            data: this.data.join('\n'),
-          })
-        }
-        this.event = ''
-        this.data = []
-        continue
-      }
-      if (line.startsWith(':')) continue
-      const colon = line.indexOf(':')
-      const field = colon === -1 ? line : line.slice(0, colon)
-      const value = colon === -1 ? '' : line.slice(colon + 1).replace(/^ /, '')
-      if (field === 'event') this.event = value
-      else if (field === 'data') this.data.push(value)
-    }
-    return out
-  }
-}
 
 /**
  * Keeps the family's page current while it's on screen. enabled: the page
