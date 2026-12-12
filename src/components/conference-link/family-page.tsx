@@ -37,7 +37,7 @@ import {
 import type { FamilyView } from '#/lib/conference-link'
 import { slotsByDay } from '#/lib/conferences'
 import { useConferenceStream } from '#/lib/conference-stream'
-import type { StreamStatus } from '#/lib/conference-stream'
+import type { StreamStatus } from '#/lib/sse'
 import { LIVE_REFRESH_MS } from '#/lib/freshness'
 import { useOnline } from '#/lib/online'
 import { Wordmark } from '#/components/Wordmark'

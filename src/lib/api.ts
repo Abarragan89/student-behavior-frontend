@@ -156,6 +156,31 @@ export async function apiFetch(
   return (await refreshSession()) === 'refreshed' ? send() : res
 }
 
+/**
+ * A live stream (Server-Sent Events): like apiFetch, with the login cookies,
+ * the space header and one refresh on a 401, but no time limit, since a
+ * stream stays open for minutes. The caller's own watchdog decides when it's
+ * stuck, and aborts it through signal.
+ */
+export async function apiStream(
+  path: string,
+  signal: AbortSignal,
+  space: string | null = currentSpace(),
+): Promise<Response> {
+  const headers = new Headers({ Accept: 'text/event-stream' })
+  if (space) headers.set(ACTING_FOR_HEADER, space)
+  const send = () =>
+    fetch(`${API_URL}${path}`, {
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+      signal,
+    })
+  const res = await send()
+  if (res.status !== 401) return res
+  return (await refreshSession()) === 'refreshed' ? send() : res
+}
+
 export async function apiGet<T>(
   path: string,
   options?: ApiOptions,
