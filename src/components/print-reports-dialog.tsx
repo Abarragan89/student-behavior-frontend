@@ -10,27 +10,49 @@ import { classReportsQueryOptions } from '#/lib/students'
 import type { ClassReports } from '#/lib/students'
 import { classReportAssignmentsQueryOptions } from '#/lib/assignments'
 import type { DayAssignment } from '#/lib/assignments'
+import {
+  PERIODS,
+  formatPeriod,
+  formatThrough,
+  isPartial,
+  periodRange,
+} from '#/lib/report-period'
+import type { PeriodRange, ReportPeriod } from '#/lib/report-period'
+import { usePermission } from '#/lib/workspace'
 import { OfflineNote } from '#/components/offline-note'
 import { ResponsiveDialog } from '#/components/responsive-dialogue'
 
 /** What goes on paper: the students to print, in order, and their data. */
 export type ReportsToPrint = {
   classroomId: string
-  date: string
+  /** The day, week or month the reports are for. */
+  range: PeriodRange
   students: Array<Student>
   data: ClassReports
-  /** The day's assignments of everyone in the class. */
+  /**
+   * The period's assignments of everyone in the class. None for a
+   * co-teacher who wasn't given Assignments: their reports show marks only.
+   */
   assignments: Array<DayAssignment>
 }
 
+/** The choices, as the dialog's buttons say them. */
+const PERIOD_CHOICES: Record<ReportPeriod, string> = {
+  day: 'Daily',
+  week: 'Weekly',
+  month: 'Monthly',
+}
+
 /**
- * Print the picked students' behavior reports (see StudentReport), one page
- * each. The class's reports load in one request when it opens, and its
- * assignments for the day in another; the Print button then starts the print
- * straight from its tap, since browsers can refuse a print that starts later.
+ * Print the picked students' reports, one page each: daily (StudentReport),
+ * weekly or monthly (PeriodReport). The class's reports load in one request
+ * when it opens, and its assignments in another; the Print button then
+ * starts the print straight from its tap, since browsers can refuse a print
+ * that starts later.
  *
- * Starts on today, with a day field for printing another day. Students with
- * no marks that day are left out unless the teacher unticks "Skip".
+ * Starts on today's daily report, with a day field for another day (or the
+ * week or month it's in). Students with no marks then are left out unless
+ * the teacher unticks "Skip".
  */
 export function PrintReportsDialog({
   open,
@@ -51,7 +73,7 @@ export function PrintReportsDialog({
       isOpen={open}
       setIsOpen={onOpenChange}
       title="Print reports"
-      description="One page per student for their family: the day’s marks and assignments, their recent days, and lines to sign."
+      description="One page per student for their family: their marks and assignments for a day, a week or a month, with lines to sign."
       showDescription
     >
       {open && (
@@ -75,19 +97,26 @@ function PrintReportsSteps({
   onPrint: (reports: ReportsToPrint) => void
 }) {
   const today = useToday()
+  const [period, setPeriod] = useState<ReportPeriod>('day')
   const [date, setDate] = useState(today)
   const [skipEmpty, setSkipEmpty] = useState(true)
   const dayId = useId()
+  const periodId = useId()
+  const range = periodRange(period, date, today)
+  const span = period === 'day' ? 'that day' : `that ${period}`
 
-  const reports = useQuery(classReportsQueryOptions(classroomId, date))
-  const assignments = useQuery(
-    classReportAssignmentsQueryOptions(classroomId, date),
-  )
+  const reports = useQuery(classReportsQueryOptions(classroomId, range))
+  const withAssignments = usePermission('assignments') !== 'none'
+  const assignments = useQuery({
+    ...classReportAssignmentsQueryOptions(classroomId, range),
+    enabled: withAssignments,
+  })
+  const dayAssignments = withAssignments ? assignments.data : []
   // Not while refetching: what's cached may be missing a mark just given.
   const ready =
     reports.data !== undefined &&
     !reports.isFetching &&
-    assignments.data !== undefined &&
+    dayAssignments !== undefined &&
     !assignments.isFetching
   const failed =
     (reports.isError && !reports.isFetching) ||
@@ -105,9 +134,35 @@ function PrintReportsSteps({
 
   return (
     <div className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold">Report</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {PERIODS.map((p) => (
+            <label
+              key={p}
+              className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-border bg-card px-2 py-2 text-sm font-bold transition-colors has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-4 has-focus-visible:ring-ring motion-reduce:transition-none"
+            >
+              <input
+                type="radio"
+                name={periodId}
+                value={p}
+                checked={period === p}
+                onChange={() => setPeriod(p)}
+                className="size-4 shrink-0 accent-primary"
+              />
+              {PERIOD_CHOICES[p]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor={dayId} className="text-sm font-bold">
-          Day
+          {period === 'day'
+            ? 'Day'
+            : period === 'week'
+              ? 'Any day in the week'
+              : 'Any day in the month'}
         </label>
         <Input
           id={dayId}
@@ -120,6 +175,12 @@ function PrintReportsSteps({
           }}
           className="h-11 w-auto self-start rounded-lg border-2 border-border bg-card px-3 text-base font-bold"
         />
+        {period !== 'day' && (
+          <p className="text-sm text-muted-foreground">
+            {formatPeriod(range)}
+            {isPartial(range) && `, through ${formatThrough(range)}`}
+          </p>
+        )}
       </div>
 
       {ready ? (
@@ -133,13 +194,13 @@ function PrintReportsSteps({
                 className="size-5 shrink-0 accent-primary"
               />
               <span className="font-bold">
-                Skip the {emptyCount} with no marks that day
+                Skip the {emptyCount} with no marks {span}
               </span>
             </label>
           )}
           {found.length > 0 && withMarks.length === 0 && (
             <p className="text-muted-foreground">
-              None of them got marks that day. Each page will say so.
+              None of them got marks {span}. Each page will say so.
             </p>
           )}
           {found.length === 0 && (
@@ -185,13 +246,13 @@ function PrintReportsSteps({
         <OfflineNote action="print reports" />
         <Button
           onClick={() => {
-            if (!reports.data || !assignments.data) return
+            if (!reports.data || !dayAssignments) return
             onPrint({
               classroomId,
-              date,
+              range,
               students: toPrint,
               data: reports.data,
-              assignments: assignments.data,
+              assignments: dayAssignments,
             })
           }}
           disabled={!ready || toPrint.length === 0}

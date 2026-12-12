@@ -44,7 +44,13 @@ import {
 import { meQueryOptions } from '#/lib/auth'
 import type { Me, OpenClassroom, Student } from '#/lib/auth'
 import { markTypesQueryOptions } from '#/lib/marks'
-import { canEdit, currentSpace, mayLoad, viewingAsAdmin } from '#/lib/workspace'
+import {
+  canEdit,
+  canView,
+  currentSpace,
+  mayLoad,
+  viewingAsAdmin,
+} from '#/lib/workspace'
 
 export const Route = createFileRoute('/_authed/classes')({
   // ?classroom=connected or ?classroom_error=…, from the backend after
@@ -62,7 +68,9 @@ export const Route = createFileRoute('/_authed/classes')({
     const classroomId = context.queryClient.getQueryData(
       meQueryOptions.queryKey,
     )?.classroom?.id
-    if (classroomId) {
+    // Assignments are shared on their own: a co-teacher may have Classes
+    // but not them.
+    if (classroomId && mayLoad(context.queryClient, 'assignments')) {
       void context.queryClient
         .query(assignmentsQueryOptions(classroomId))
         .catch(() => null)
@@ -280,16 +288,19 @@ function ClassesContent({
         )}
 
         {/* The class's newest assignments, right under the students. Not
-          while there are no students: adding them comes first. */}
-        {!isLoading && classroom.students.length > 0 && (
-          <ClassAssignments
-            // Not the roster's key: they're siblings. Starts fresh per class.
-            key={`assignments-${classroom.id}`}
-            classroom={classroom}
-            editable={editable}
-            className="mt-8"
-          />
-        )}
+          while there are no students: adding them comes first. Not for a
+          co-teacher who wasn't given Assignments. */}
+        {!isLoading &&
+          classroom.students.length > 0 &&
+          canView(me, 'assignments') && (
+            <ClassAssignments
+              // Not the roster's key: they're siblings. Starts fresh per class.
+              key={`assignments-${classroom.id}`}
+              classroom={classroom}
+              editable={canEdit(me, 'assignments')}
+              className="mt-8"
+            />
+          )}
 
         {/* At the very bottom (mt-auto), set apart by a line: it's for the
           end of the year, not everyday use. Archiving is only for your own

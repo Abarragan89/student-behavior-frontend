@@ -253,6 +253,15 @@ body {
   --color-report-positive: #17673a;
   --color-report-negative: #e86a3e;
 }
+/* The report's needs-work fill: orange stripes at 45°, so its bars differ
+   from the solid green ones in black and white too. */
+.report-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-report-negative) 0 2.5px,
+    #fff 2.5px 4px
+  );
+}
 
 @media print {
   /* No paper size: fits Letter and A4 alike. */
@@ -283,7 +292,8 @@ body {
   [data-slot='drawer-popup'],
   [data-slot='alert-dialog-overlay'],
   [data-slot='alert-dialog-content'],
-  [data-slot='dropdown-menu-content'] {
+  [data-slot='dropdown-menu-content'],
+  [data-slot='popover-content'] {
     display: none !important;
   }
   /* The school calendar (src/components/calendar/print-calendar.tsx): a

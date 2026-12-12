@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -7,7 +8,6 @@ import {
   History,
   MessageSquarePlus,
   MessageSquareText,
-  Printer,
   RefreshCw,
   Trash2,
   UserX,
@@ -27,7 +27,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { ApiError } from '#/lib/api'
 import { useMe } from '#/lib/auth'
-import { canEdit, mayLoad, viewingAsAdmin } from '#/lib/workspace'
+import { canEdit, canView, mayLoad, viewingAsAdmin } from '#/lib/workspace'
 import {
   formatHourSpan,
   formatLongDate,
@@ -63,14 +63,23 @@ import { DeleteStudentDialog } from '#/components/delete-student-dialog'
 import type { DeleteStudentTarget } from '#/components/delete-student-dialog'
 import { StudentNameForm } from '#/components/forms/student-name-form'
 import { StudentReport } from '#/components/student-report'
+import { PeriodReport } from '#/components/period-report'
+import { PrintReportMenu } from '#/components/print-report-menu'
+import type { PrintChoice } from '#/components/print-report-menu'
 import { AccessRecordDialog } from '#/components/access-record-dialog'
 import { DownloadButton } from '#/components/download-button'
-import { DayAssignmentList } from '#/components/assignments/day-assignments'
 import {
-  dayTally,
+  StudentAssignments,
+  StudentAssignmentsError,
+} from '#/components/assignments/student-assignments'
+import {
+  inRange,
+  onDay,
   studentAssignmentsQueryOptions,
-  tallyText,
 } from '#/lib/assignments'
+import { periodFileTitle, periodHint, periodRange } from '#/lib/report-period'
+import type { ReportPeriod } from '#/lib/report-period'
+import { useStudentPeriodReports } from '#/hooks/useStudentPeriodReports'
 import { downloadStudent } from '#/lib/export'
 import { MarkRing, initials } from '#/components/student-card'
 import { usePrintTitle } from '#/hooks/usePrintTitle'
@@ -95,14 +104,13 @@ export const Route = createFileRoute('/_authed/students/$studentId')({
         studentMarksQueryOptions(params.studentId, deps.date ?? localDate()),
       )
       .catch(() => null)
-    void queryClient
-      .query(
-        studentAssignmentsQueryOptions(
-          params.studentId,
-          deps.date ?? localDate(),
-        ),
-      )
-      .catch(() => null)
+    // Every one of their assignments, whatever the day: the card filters
+    // them on the device.
+    if (mayLoad(queryClient, 'assignments')) {
+      void queryClient
+        .query(studentAssignmentsQueryOptions(params.studentId))
+        .catch(() => null)
+    }
   },
   component: StudentPage,
 })
@@ -173,6 +181,9 @@ function StudentPage() {
       teacherName={me?.acting_for?.name ?? me?.teacher.name ?? ''}
       openClassId={me?.classroom?.id}
       readOnly={!canEdit(me, 'classes')}
+      // Assignments are their own co-teacher permission.
+      showAssignments={canView(me, 'assignments')}
+      gradeAssignments={canEdit(me, 'assignments')}
       // The teacher, or their school's administrator viewing; not a
       // co-teacher.
       showAccessRecord={!me?.acting_for || viewingAsAdmin(me)}
@@ -195,6 +206,8 @@ function StudentDay({
   teacherName,
   openClassId,
   readOnly,
+  showAssignments,
+  gradeAssignments,
   showAccessRecord,
   onDeleted,
   classroomNames,
@@ -206,6 +219,10 @@ function StudentDay({
   teacherName: string
   /** A co-teacher with View only: no renaming or deleting. */
   readOnly: boolean
+  /** May see the student's assignments (and they print on the report). */
+  showAssignments: boolean
+  /** May mark them. */
+  gradeAssignments: boolean
   /** Who opened their records: for the teacher and the school. */
   showAccessRecord: boolean
   /** The class open on the Classes page. */
@@ -239,7 +256,6 @@ function StudentDay({
   const now = useMinutesNow(date === today, zone)
   // On screen: the last school days up to today, so opening a day from the
   // chart doesn't move it. A day picked from before them ends it instead.
-  // (The same query as the report's below when the day is today.)
   const recentEnd =
     date < schoolDaysEnding(today, REPORT_DAYS)[0] ? date : today
   const recent = useQuery({
@@ -254,28 +270,20 @@ function StudentDay({
       previousQuery?.queryKey[1] === student.id ? previous : undefined,
   })
   const recentDays = recent.data && schoolDaysToShow(recent.data.days, date)
-  // For the printed report: the school days leading up to this one.
-  const trend = useQuery(
-    studentDailyQueryOptions(
-      student.id,
-      schoolDaysEnding(date, REPORT_DAYS)[0],
-      date,
-    ),
-  )
-  // The day's assignments: due that day, or given that day with no due date.
-  const homework = useQuery(studentAssignmentsQueryOptions(student.id, date))
-  // Another day's, shown while this day's load, never go on paper.
-  const homeworkForDay = homework.isPlaceholderData ? undefined : homework.data
-  // The day's own marks are needed; recent days and assignments print if
-  // they can, but aren't waited for when offline or failing.
+  // Every one of their assignments: the card below filters them, and the
+  // printed report lists the day's (due that day, or given that day with no
+  // due date).
+  const homework = useQuery({
+    ...studentAssignmentsQueryOptions(student.id),
+    enabled: showAssignments,
+  })
+  const homeworkForDay = homework.data && onDay(homework.data, date)
+  // The day's own marks are needed; assignments print if they can, but
+  // aren't waited for when offline or failing.
   const reportReady =
     marks.data !== undefined &&
     !marks.isPlaceholderData &&
-    !(trend.isPending && trend.fetchStatus === 'fetching') &&
-    !(
-      (homework.isPending || homework.isPlaceholderData) &&
-      homework.fetchStatus === 'fetching'
-    )
+    !(homework.isPending && homework.fetchStatus === 'fetching')
 
   const list = marks.data ?? []
   const positive = list.filter((m) => m.is_positive).length
@@ -285,9 +293,63 @@ function StudentDay({
     student.classrooms.length > 1
       ? (id: string) => classroomNames.get(id)
       : undefined
+  // Print report: a daily, weekly or monthly report. The week and month
+  // load once the menu is first opened; the one picked is put on the page
+  // just for the print, and the daily one (what the browser's own Print
+  // menu prints) comes back after.
+  const [printMenuOpen, setPrintMenuOpen] = useState(false)
+  const [periodsWanted, setPeriodsWanted] = useState(false)
+  const [printing, setPrinting] = useState<ReportPeriod>('day')
+  const periods = useStudentPeriodReports(
+    student.id,
+    date,
+    today,
+    zone,
+    periodsWanted,
+  )
+  useEffect(() => {
+    const backToDay = () => setPrinting('day')
+    window.addEventListener('afterprint', backToDay)
+    return () => window.removeEventListener('afterprint', backToDay)
+  }, [])
+  const dayRange = periodRange('day', date, today)
+  const homeworkLoading =
+    homework.isPending && homework.fetchStatus === 'fetching'
+  const periodStatus =
+    homeworkLoading && periods.status === 'ready' ? 'loading' : periods.status
+  const printChoices: Array<PrintChoice> = [
+    {
+      period: 'day',
+      hint: periodHint(dayRange),
+      status: reportReady
+        ? 'ready'
+        : marks.isError && !marks.isFetching
+          ? 'failed'
+          : marks.fetchStatus === 'paused' && marks.data === undefined
+            ? 'offline'
+            : 'loading',
+    },
+    { period: 'week', hint: periodHint(periods.week), status: periodStatus },
+    { period: 'month', hint: periodHint(periods.month), status: periodStatus },
+  ]
+  const periodMarks =
+    printing === 'week'
+      ? periods.weekMarks
+      : printing === 'month'
+        ? periods.monthMarks
+        : undefined
+  function printReport(period: ReportPeriod) {
+    // On the page before the print starts, and the menu off it.
+    flushSync(() => {
+      setPrintMenuOpen(false)
+      setPrinting(period)
+    })
+    window.print()
+  }
+
   // The saved PDF is named after the page title.
   const fullName = `${student.first_name} ${student.last_name}`.trim()
-  usePrintTitle(`Behavior report – ${fullName} – ${date}`)
+  usePrintTitle(periodFileTitle(periodMarks?.range ?? dayRange, fullName))
 
   return (
     <>
@@ -357,15 +419,21 @@ function StudentDay({
                 className="h-10 rounded-lg border-2 border-border bg-card px-3 text-base font-bold"
               />
             )}
-            <Button
-              variant="outline"
-              onClick={() => window.print()}
-              disabled={!reportReady}
-              className="h-10 rounded-lg border-2 border-border bg-card px-3 text-base font-bold"
-            >
-              <Printer className="size-5" />
-              Print report
-            </Button>
+            <PrintReportMenu
+              open={printMenuOpen}
+              onOpenChange={(open) => {
+                setPrintMenuOpen(open)
+                if (!open) return
+                // Each time it opens: the latest marks for the paper.
+                if (periodsWanted) periods.refetch()
+                else setPeriodsWanted(true)
+              }}
+              choices={printChoices}
+              onPrint={printReport}
+              onRetry={(period) =>
+                period === 'day' ? void marks.refetch() : periods.refetch()
+              }
+            />
           </div>
         </div>
         {showAccessRecord && (
@@ -490,44 +558,23 @@ function StudentDay({
           )}
         </Card>
 
-        {/* Only on days with assignments, so pages of teachers who don't
-            give any stay as they were. */}
+        {/* Only for students with assignments, so pages of teachers who
+            don't give any stay as they were. */}
         {homework.data && homework.data.length > 0 ? (
-          <Card className={cardClass}>
-            <div className="flex flex-col gap-1">
-              <h2 className="text-lg font-bold">Assignments</h2>
-              <p className="text-sm text-muted-foreground">
-                Due this day, or given this day with no due date.
-                {!readOnly && ' Mark them on the Assignments page.'}
-              </p>
-            </div>
-            <DayAssignmentList
-              assignments={homework.data}
-              classroomName={classroomName}
-              faded={homework.isPlaceholderData}
-            />
-            <p className="text-sm">{dayTallyText(homework.data)}</p>
-          </Card>
+          <StudentAssignments
+            studentId={student.id}
+            studentName={fullName}
+            assignments={homework.data}
+            editable={gradeAssignments}
+            classroomName={classroomName}
+            className={cardClass}
+          />
         ) : homework.isError ? (
-          <Card className={cardClass}>
-            <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <CircleAlert className="size-5 shrink-0 text-destructive" />
-                Couldn’t load this day’s assignments.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => void homework.refetch()}
-                disabled={homework.isFetching}
-                className="rounded-lg border-2 border-border font-bold"
-              >
-                <RefreshCw
-                  className={cn(homework.isFetching && 'animate-spin')}
-                />
-                Try again
-              </Button>
-            </div>
-          </Card>
+          <StudentAssignmentsError
+            onRetry={() => void homework.refetch()}
+            retrying={homework.isFetching}
+            className={cardClass}
+          />
         ) : null}
 
         {list.length > 0 && (
@@ -622,29 +669,44 @@ function StudentDay({
         />
       )}
 
-      {/* Only on paper. Rendered once the day is in (not while a different
-        day's marks stand in), so Print never shows the wrong day. */}
-      {reportReady && (
-        <StudentReport
+      {/* Only on paper. A week's or month's report while one is printing;
+        otherwise the day's, rendered once the day is in (not while a
+        different day's marks stand in), so Print never shows the wrong
+        day. */}
+      {periodMarks && printing !== 'day' ? (
+        <PeriodReport
+          range={{ ...periodMarks.range, period: printing }}
           student={student}
-          date={date}
-          marks={list}
-          trend={trend.data}
-          assignments={homeworkForDay}
+          marks={periodMarks.marks}
+          days={periodMarks.days}
+          assignments={
+            showAssignments && homework.data
+              ? inRange(
+                  homework.data,
+                  periodMarks.range.from,
+                  periodMarks.range.to,
+                )
+              : undefined
+          }
           teacherName={teacherName}
           timeZone={zone}
           classroomName={classroomName}
         />
+      ) : (
+        reportReady && (
+          <StudentReport
+            student={student}
+            date={date}
+            marks={list}
+            assignments={homeworkForDay}
+            teacherName={teacherName}
+            timeZone={zone}
+            classroomName={classroomName}
+          />
+        )
       )}
     </>
   )
-}
-
-/** "2 of 3 complete · 1 half credit · 1 not marked". */
-function dayTallyText(assignments: Parameters<typeof dayTally>[0]) {
-  const t = dayTally(assignments)
-  const text = tallyText(t)
-  return t.notMarked > 0 ? `${text} · ${t.notMarked} not marked` : text
 }
 
 /** The day in three numbers: positive, negative, and the busiest hour. */

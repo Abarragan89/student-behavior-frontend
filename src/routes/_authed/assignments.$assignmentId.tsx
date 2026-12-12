@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
-  Check,
   CheckCheck,
   ChevronLeft,
   CircleAlert,
@@ -17,7 +16,6 @@ import {
   RefreshCw,
   Trash2,
   Users,
-  X,
 } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -33,11 +31,13 @@ import { cn } from '@/lib/utils'
 import { AssignmentDialog } from '#/components/assignments/assignment-dialog'
 import { CompletionBar } from '#/components/assignments/completion-bar'
 import { DeleteAssignmentDialog } from '#/components/assignments/delete-assignment-dialog'
+import {
+  StatusButtons,
+  StatusDot,
+} from '#/components/assignments/status-buttons'
 import { OfflineNote } from '#/components/offline-note'
-import { ApiError } from '#/lib/api'
 import {
   STATUSES,
-  STATUS_FILL,
   STATUS_LABELS,
   STATUS_MUTATION_KEY,
   STATUS_TINT,
@@ -45,6 +45,7 @@ import {
   formatDue,
   forgetDayAssignments,
   setStatuses,
+  statusErrorMessage,
   statusOf,
   tally,
   tallyText,
@@ -79,11 +80,10 @@ export const Route = createFileRoute('/_authed/assignments/$assignmentId')({
   validateSearch: (search: Record<string, unknown>): { from?: 'classes' } => ({
     from: search.from === 'classes' ? 'classes' : undefined,
   }),
-  // Assignments are part of Classes: a co-teacher needs at least View on
-  // Classes (_authed.tsx checks).
-  staticData: { feature: { key: 'classes', level: 'view' } },
+  // A co-teacher needs at least View on Assignments (_authed.tsx checks).
+  staticData: { feature: { key: 'assignments', level: 'view' } },
   loader: ({ context: { queryClient } }) => {
-    if (!mayLoad(queryClient, 'classes')) return
+    if (!mayLoad(queryClient, 'assignments')) return
     const classroomId = queryClient.getQueryData(meQueryOptions.queryKey)
       ?.classroom?.id
     if (!classroomId) return
@@ -220,7 +220,7 @@ function AssignmentMarking({
   const online = useOnline()
   // A co-teacher with View only, or a school administrator: the statuses,
   // no buttons.
-  const editable = canEdit(me, 'classes')
+  const editable = canEdit(me, 'assignments')
   const canSave = editable && online
   const navigate = Route.useNavigate()
   const { from } = Route.useSearch()
@@ -325,7 +325,7 @@ function AssignmentMarking({
             {assignment.title}
           </h1>
           <p className="font-medium wrap-break-word text-muted-foreground">
-            {classroom.name}
+            {classroom.name} · {assignment.category}
             {assignment.due_on && ` · ${formatDue(assignment.due_on)}`}
           </p>
           <LiveStatus status={online ? live : 'offline'} />
@@ -500,21 +500,12 @@ function StudentRow({
         {fullName}
       </span>
       {editable ? (
-        <div
-          role="group"
-          aria-label={`${fullName}: ${status ? STATUS_LABELS[status] : 'Not marked'}`}
-          className="flex shrink-0 gap-2"
-        >
-          {STATUSES.map((s) => (
-            <StatusButton
-              key={s}
-              status={s}
-              pressed={status === s}
-              disabled={disabled}
-              onClick={() => onToggle(s)}
-            />
-          ))}
-        </div>
+        <StatusButtons
+          label={fullName}
+          status={status}
+          disabled={disabled}
+          onToggle={onToggle}
+        />
       ) : (
         <span className="flex shrink-0 items-center gap-2 text-sm font-bold">
           {status ? <StatusDot status={status} /> : null}
@@ -522,63 +513,6 @@ function StudentRow({
         </span>
       )}
     </li>
-  )
-}
-
-/**
- * Lit: the status's own fill. The outline variant's dark-mode background
- * is overridden too, or the lit button would look unlit there.
- */
-const LIT: Record<AssignmentStatus, string> = {
-  complete:
-    'bg-chart-5 text-black hover:bg-chart-5/80 hover:text-black dark:bg-chart-5 dark:hover:bg-chart-5/80',
-  half_credit:
-    'bg-chart-3 text-black hover:bg-chart-3/80 hover:text-black dark:bg-chart-3 dark:hover:bg-chart-3/80',
-  incomplete:
-    'bg-destructive text-destructive-foreground hover:bg-destructive/80 hover:text-destructive-foreground dark:bg-destructive dark:hover:bg-destructive/80',
-}
-
-/**
- * Complete (a check), Half credit (½) or Incomplete (an X). On phones only
- * the mark shows; the name is still read out.
- */
-function StatusButton({
-  status,
-  pressed,
-  disabled,
-  onClick,
-}: {
-  status: AssignmentStatus
-  pressed: boolean
-  disabled: boolean
-  onClick: () => void
-}) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        'h-11 min-w-11 rounded-lg border-2 border-border bg-card px-3 font-bold [&_svg:not([class*=size-])]:size-5',
-        pressed && LIT[status],
-      )}
-    >
-      {status === 'complete' ? (
-        <Check strokeWidth={3} aria-hidden />
-      ) : status === 'incomplete' ? (
-        <X strokeWidth={3} aria-hidden />
-      ) : (
-        <span
-          aria-hidden
-          className="flex size-5 items-center justify-center text-lg leading-none font-black"
-        >
-          ½
-        </span>
-      )}
-      <span className="max-sm:sr-only">{STATUS_LABELS[status]}</span>
-    </Button>
   )
 }
 
@@ -613,18 +547,6 @@ function LiveStatus({ status }: { status: StreamStatus | 'offline' }) {
       />
       {text}
     </p>
-  )
-}
-
-function StatusDot({ status }: { status: AssignmentStatus | 'not_marked' }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'size-2.5 shrink-0 rounded-full border border-border',
-        status === 'not_marked' ? 'bg-muted' : STATUS_FILL[status],
-      )}
-    />
   )
 }
 
@@ -711,22 +633,6 @@ function skippedMessage(skipped: Array<SkippedChange>, roster: Array<Student>) {
   return s.status
     ? `${name} was just marked ${STATUS_LABELS[s.status]} on another device, so your change wasn’t saved.`
     : `${name}’s mark was just taken away on another device, so your change wasn’t saved.`
-}
-
-function statusErrorMessage(error: unknown) {
-  if (error instanceof ApiError) {
-    if (error.status === 401) {
-      return 'Your session has ended. Sign in again to mark students.'
-    }
-    if (error.status === 404) {
-      return 'This assignment was deleted, or its class archived.'
-    }
-    if (error.status === 429) {
-      return 'That’s a lot of taps at once. Wait a moment, then try again.'
-    }
-    return 'Couldn’t save that. Please try again.'
-  }
-  return 'Couldn’t save that. Check your connection and try again.'
 }
 
 /** Back to the page it was opened from: Classes, or Assignments. */

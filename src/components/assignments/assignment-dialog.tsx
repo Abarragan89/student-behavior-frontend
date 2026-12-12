@@ -1,6 +1,7 @@
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import type { ComponentProps } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -18,11 +19,15 @@ import {
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
+import { CategoryField } from '#/components/assignments/categories'
 import { OfflineNote } from '#/components/offline-note'
 import { ResponsiveDialog } from '#/components/responsive-dialogue'
 import { ApiError } from '#/lib/api'
+import { categoriesQueryOptions } from '#/lib/assignment-categories'
+import type { AssignmentCategory } from '#/lib/assignment-categories'
 import {
   MAX_TITLE_LENGTH,
+  assignmentsQueryOptions,
   cacheAssignment,
   createAssignment,
   updateAssignment,
@@ -40,6 +45,7 @@ const schema = z.object({
       MAX_TITLE_LENGTH,
       `Assignment names can be up to ${MAX_TITLE_LENGTH} characters.`,
     ),
+  category: z.string().min(1, 'Pick a category.'),
   // The date input gives "" when it's cleared.
   due: z
     .string()
@@ -58,6 +64,9 @@ function errorMessage(error: unknown, editing: boolean) {
       return editing
         ? 'This assignment is gone. It may have been deleted, or its class archived.'
         : 'This class can’t be changed. It may have been archived.'
+    }
+    if (error.reason === 'category_gone') {
+      return 'That category was just deleted, maybe on another device. Pick another one.'
     }
     if (error.status === 409) {
       return 'This class has as many assignments as it can hold. Delete old ones to add more.'
@@ -78,7 +87,29 @@ function errorMessage(error: unknown, editing: boolean) {
 export type AfterSave = 'list' | 'grade'
 
 /**
- * "New assignment", or editing one (`assignment` given): a name and an
+ * The category a new assignment starts in: the one the class's newest
+ * assignment is in (teachers often add a few of a kind in a row), else
+ * Classwork, else the first. "" until the categories have loaded.
+ */
+function startingCategory(
+  queryClient: QueryClient,
+  classroomId: string,
+  categories: Array<AssignmentCategory> | undefined,
+) {
+  if (!categories || categories.length === 0) return ''
+  const newest = queryClient.getQueryData(
+    assignmentsQueryOptions(classroomId).queryKey,
+  )?.[0]
+  return (
+    categories.find((c) => c.id === newest?.category_id) ??
+    categories.find((c) => c.name.toLowerCase() === 'classwork') ??
+    categories[0]
+  ).id
+}
+
+/**
+ * "New assignment", or editing one (`assignment` given): a name, its
+ * category (the teacher's own: Classwork and Homework to start) and an
  * optional due date. Saved for the class the dialog was opened for. A new
  * one has two buttons: Create, and Create & grade (the main one, and what
  * Enter does).
@@ -102,6 +133,8 @@ export function AssignmentDialog({
   onSaved?: (saved: Assignment, next: AfterSave) => void
 }) {
   const editing = !!assignment
+  // Loaded with the page, so the form opens with them.
+  useQuery(categoriesQueryOptions)
   return (
     <ResponsiveDialog
       isOpen={open}
@@ -109,7 +142,7 @@ export function AssignmentDialog({
       title={editing ? 'Edit assignment' : 'New assignment'}
       description={
         editing
-          ? 'Change the name or due date. Students’ marks stay the same.'
+          ? 'Change the name, category or due date. Students’ marks stay the same.'
           : 'Name the assignment, then mark each student complete, half credit or incomplete.'
       }
       keyboardAware
@@ -143,14 +176,27 @@ function AssignmentForm({
   const online = useOnline()
   const editing = !!assignment
 
+  const categories = useQuery(categoriesQueryOptions)
   const form = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(schema),
     defaultValues: {
       title: assignment?.title ?? '',
+      category:
+        assignment?.category_id ??
+        startingCategory(queryClient, classroomId, categories.data),
       due: assignment?.due_on ?? '',
     },
   })
   const { errors } = form.formState
+
+  // Opened before the categories had loaded: pick the starting one once
+  // they have, unless the teacher has already chosen (or cleared) one.
+  useEffect(() => {
+    if (form.getValues('category') || form.getFieldState('category').isDirty)
+      return
+    const start = startingCategory(queryClient, classroomId, categories.data)
+    if (start) form.setValue('category', start)
+  }, [categories.data, classroomId, form, queryClient])
 
   const save = useMutation({
     mutationFn: ({
@@ -174,6 +220,13 @@ function AssignmentForm({
     },
     onError: (error) => {
       console.error('Saving the assignment failed:', error)
+      if (error instanceof ApiError && error.reason === 'category_gone') {
+        // Show the list as it is now, with nothing picked.
+        void queryClient.invalidateQueries({
+          queryKey: categoriesQueryOptions.queryKey,
+        })
+        form.setValue('category', '', { shouldDirty: true })
+      }
       form.setError('root.server', {
         message: errorMessage(error, editing),
       })
@@ -184,8 +237,11 @@ function AssignmentForm({
   const savingFor = saving ? save.variables.next : null
 
   const submit = (next: AfterSave) =>
-    form.handleSubmit(({ title, due }) =>
-      save.mutate({ details: { title, due_on: due || null }, next }),
+    form.handleSubmit(({ title, category, due }) =>
+      save.mutate({
+        details: { title, category_id: category, due_on: due || null },
+        next,
+      }),
     )
 
   return (
@@ -211,6 +267,28 @@ function AssignmentForm({
                 autoComplete="off"
                 maxLength={MAX_TITLE_LENGTH}
                 className="h-11 rounded-lg border-2 border-border bg-card px-3 text-base"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="category"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <CategoryField
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                current={
+                  assignment && {
+                    id: assignment.category_id,
+                    name: assignment.category,
+                  }
+                }
+                disabled={saving}
+                invalid={fieldState.invalid}
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
