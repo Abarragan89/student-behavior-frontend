@@ -74,6 +74,11 @@ import { canEdit, currentSpace, mayLoad } from '#/lib/workspace'
 // skipped by the server instead of saved over the other's. See
 // docs/live-grading.md.
 export const Route = createFileRoute('/_authed/assignments/$assignmentId')({
+  // ?from=classes: opened from the Classes page, so Back (and deleting)
+  // goes there instead of to the Assignments page.
+  validateSearch: (search: Record<string, unknown>): { from?: 'classes' } => ({
+    from: search.from === 'classes' ? 'classes' : undefined,
+  }),
   // Assignments are part of Classes: a co-teacher needs at least View on
   // Classes (_authed.tsx checks).
   staticData: { feature: { key: 'classes', level: 'view' } },
@@ -218,6 +223,7 @@ function AssignmentMarking({
   const editable = canEdit(me, 'classes')
   const canSave = editable && online
   const navigate = Route.useNavigate()
+  const { from } = Route.useSearch()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
@@ -454,7 +460,10 @@ function AssignmentMarking({
             classroomId={classroom.id}
             assignment={assignment}
             onDeleted={() =>
-              void navigate({ to: '/assignments', replace: true })
+              void navigate({
+                to: from === 'classes' ? '/classes' : '/assignments',
+                replace: true,
+              })
             }
           />
         </>
@@ -720,17 +729,19 @@ function statusErrorMessage(error: unknown) {
   return 'Couldn’t save that. Check your connection and try again.'
 }
 
+/** Back to the page it was opened from: Classes, or Assignments. */
 function BackLink() {
+  const { from } = Route.useSearch()
   return (
     <Link
-      to="/assignments"
+      to={from === 'classes' ? '/classes' : '/assignments'}
       className={cn(
         buttonVariants({ variant: 'link' }),
         'h-auto self-start px-0 text-base font-bold',
       )}
     >
       <ChevronLeft className="size-5" />
-      Assignments
+      {from === 'classes' ? 'Classes' : 'Assignments'}
     </Link>
   )
 }

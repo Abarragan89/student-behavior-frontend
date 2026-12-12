@@ -7,12 +7,11 @@ import {
   ArrowRight,
   Building2,
   CircleAlert,
-  ClipboardCheck,
   Plus,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import {
   Empty,
   EmptyContent,
@@ -25,6 +24,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { ArchiveClassDialog } from '#/components/archive-class-dialog'
 import type { ArchiveTarget } from '#/components/archive-class-dialog'
+import { ClassAssignments } from '#/components/assignments/class-assignments'
 import { ClassHeader } from '#/components/class-header'
 import { ClassRoster } from '#/components/class-roster'
 import { connectNotice } from '#/components/classroom-connect-notice'
@@ -36,6 +36,7 @@ import { SchoolPermissionPrompt } from '#/components/school-permission'
 import { AdminClassNote } from '#/components/school/admin-class-note'
 import { SwitchClassDialog } from '#/components/switch-class-dialog'
 import { useClassroomSwitch } from '#/hooks/useClassroomSwitch'
+import { assignmentsQueryOptions } from '#/lib/assignments'
 import {
   classroomStatusQueryOptions,
   validateClassroomResult,
@@ -53,10 +54,19 @@ export const Route = createFileRoute('/_authed/classes')({
   staticData: { feature: { key: 'classes', level: 'view' } },
   // Started early but not waited for, so the page shows at once (and
   // offline): the mark types, so the buttons are ready when a student is
-  // tapped, and whether Google Classroom is connected, for Add Students.
+  // tapped, the open class's assignments, for the list under the students,
+  // and whether Google Classroom is connected, for Add Students.
   loader: ({ context }) => {
     if (!mayLoad(context.queryClient, 'classes')) return
     void context.queryClient.query(markTypesQueryOptions).catch(() => null)
+    const classroomId = context.queryClient.getQueryData(
+      meQueryOptions.queryKey,
+    )?.classroom?.id
+    if (classroomId) {
+      void context.queryClient
+        .query(assignmentsQueryOptions(classroomId))
+        .catch(() => null)
+    }
     // Google Classroom is the owner's own account: not in someone's space.
     if (currentSpace()) return
     void context.queryClient
@@ -269,42 +279,40 @@ function ClassesContent({
           />
         )}
 
-        {/* At the very bottom, below the students (mt-auto), and set apart
-          by a line: Archive class on the left (it's for the end of the
-          year, not everyday use), Assignments on the right. Archiving is
-          only for your own classes: a co-teacher never archives the
-          owner's. A school administrator has their own note here instead. */}
-        {!isLoading && !viewingAsAdmin(me) && (
+        {/* The class's newest assignments, right under the students. Not
+          while there are no students: adding them comes first. */}
+        {!isLoading && classroom.students.length > 0 && (
+          <ClassAssignments
+            // Not the roster's key: they're siblings. Starts fresh per class.
+            key={`assignments-${classroom.id}`}
+            classroom={classroom}
+            editable={editable}
+            className="mt-8"
+          />
+        )}
+
+        {/* At the very bottom (mt-auto), set apart by a line: it's for the
+          end of the year, not everyday use. Archiving is only for your own
+          classes: a co-teacher never archives the owner's. A school
+          administrator has their own note here instead. */}
+        {!isLoading && editable && !me.acting_for && (
           <div className="mt-auto pt-10">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-border pt-6">
-              {editable && !me.acting_for && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setArchiveTarget({
-                      id: classroom.id,
-                      name: classroom.name,
-                      onlyClass: me.classrooms.length <= 1,
-                    })
-                    setArchiveOpen(true)
-                  }}
-                  className="h-11 rounded-lg border-2 px-4 font-bold"
-                >
-                  <Archive />
-                  Archive class
-                </Button>
-              )}
-              {/* ml-auto: stays on the right when there's no Archive. */}
-              <Link
-                to="/assignments"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'ml-auto h-11 rounded-lg border-2 px-4 font-bold',
-                )}
+            <div className="border-t-2 border-border pt-6">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setArchiveTarget({
+                    id: classroom.id,
+                    name: classroom.name,
+                    onlyClass: me.classrooms.length <= 1,
+                  })
+                  setArchiveOpen(true)
+                }}
+                className="h-11 rounded-lg border-2 px-4 font-bold"
               >
-                <ClipboardCheck />
-                Assignments
-              </Link>
+                <Archive />
+                Archive class
+              </Button>
             </div>
           </div>
         )}

@@ -745,7 +745,6 @@ function MarkList({
     markTime(a).localeCompare(markTime(b)),
   )
 
-  console.log('sorted', sorted)
   return (
     <ol className="flex flex-col divide-y divide-foreground/10">
       {sorted.map((mark) => {

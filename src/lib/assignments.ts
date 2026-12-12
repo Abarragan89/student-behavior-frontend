@@ -1,9 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './api'
-import { parseDate } from './day'
+import { addDays, parseDate } from './day'
 import { SHARED_STALE_MS } from './freshness'
-import { timeZone } from './marks'
+import { localDate, timeZone } from './marks'
 
 // Assignments in a class ("Worksheet p. 42") and, for each student, how they
 // did: complete, half credit, incomplete, or not marked yet. For co-teachers
@@ -146,6 +146,37 @@ export function formatDue(due: string) {
     month: 'short',
     day: 'numeric',
     year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  })}`
+}
+
+/** How many assignments the Classes page lists; all of them are on /assignments. */
+export const PREVIEW_COUNT = 5
+
+/**
+ * A short label for a row on the Classes page: "Due today", "Due tomorrow",
+ * "Due Fri, Dec 18"; or, with no due date, when it was added: "Added
+ * today", "Added Dec 9". The year shows only when it isn't this year.
+ */
+export function whenLabel(
+  assignment: Pick<Assignment, 'due_on' | 'created_at'>,
+  today: string,
+) {
+  const due = assignment.due_on
+  const prefix = due ? 'Due' : 'Added'
+  const day = due ?? localDate(new Date(assignment.created_at))
+  if (day === today) return `${prefix} today`
+  if (day === addDays(today, 1)) return `${prefix} tomorrow`
+  if (day === addDays(today, -1)) return `${prefix} yesterday`
+  const d = parseDate(day)
+  return `${prefix} ${d.toLocaleDateString(undefined, {
+    // The weekday matters for when it's due, not for when it was added.
+    weekday: due ? 'short' : undefined,
+    month: 'short',
+    day: 'numeric',
+    year:
+      d.getFullYear() === parseDate(today).getFullYear()
+        ? undefined
+        : 'numeric',
   })}`
 }
 

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import type { ComponentProps } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -71,8 +72,16 @@ function errorMessage(error: unknown, editing: boolean) {
 }
 
 /**
+ * What happens after saving: back to where the dialog was opened ('list'),
+ * or on to marking students ('grade', "Create & grade").
+ */
+export type AfterSave = 'list' | 'grade'
+
+/**
  * "New assignment", or editing one (`assignment` given): a name and an
- * optional due date. Saved for the class the dialog was opened for.
+ * optional due date. Saved for the class the dialog was opened for. A new
+ * one has two buttons: Create, and Create & grade (the main one, and what
+ * Enter does).
  */
 export function AssignmentDialog({
   open,
@@ -86,8 +95,11 @@ export function AssignmentDialog({
   classroomId: string
   /** The assignment to edit; left out for a new one. */
   assignment?: Assignment
-  /** After saving, with the assignment as the server has it. */
-  onSaved?: (saved: Assignment) => void
+  /**
+   * After saving, with the assignment as the server has it and which
+   * button saved it. An edit is always 'list'.
+   */
+  onSaved?: (saved: Assignment, next: AfterSave) => void
 }) {
   const editing = !!assignment
   return (
@@ -107,9 +119,9 @@ export function AssignmentDialog({
         key={`${assignment?.id ?? 'new'}-${open}`}
         classroomId={classroomId}
         assignment={assignment}
-        onSaved={(saved) => {
+        onSaved={(saved, next) => {
           onOpenChange(false)
-          onSaved?.(saved)
+          onSaved?.(saved, next)
         }}
       />
     </ResponsiveDialog>
@@ -123,7 +135,7 @@ function AssignmentForm({
 }: {
   classroomId: string
   assignment?: Assignment
-  onSaved: (saved: Assignment) => void
+  onSaved: (saved: Assignment, next: AfterSave) => void
 }) {
   const titleId = useId()
   const dueId = useId()
@@ -141,16 +153,24 @@ function AssignmentForm({
   const { errors } = form.formState
 
   const save = useMutation({
-    mutationFn: (details: AssignmentDetails) =>
+    mutationFn: ({
+      details,
+    }: {
+      details: AssignmentDetails
+      next: AfterSave
+    }) =>
       assignment
         ? updateAssignment(classroomId, assignment.id, details)
         : createAssignment(classroomId, details),
-    onSuccess: (saved) => {
+    onSuccess: (saved, { next }) => {
       cacheAssignment(queryClient, classroomId, saved)
-      toast.success(
-        editing ? `Saved “${saved.title}”` : `Added “${saved.title}”`,
-      )
-      onSaved(saved)
+      // Create & grade: the assignment's own page says it worked.
+      if (next === 'list') {
+        toast.success(
+          editing ? `Saved “${saved.title}”` : `Added “${saved.title}”`,
+        )
+      }
+      onSaved(saved, next)
     },
     onError: (error) => {
       console.error('Saving the assignment failed:', error)
@@ -160,12 +180,18 @@ function AssignmentForm({
     },
   })
   const saving = save.isPending
+  // Which button is saving, for its spinner.
+  const savingFor = saving ? save.variables.next : null
+
+  const submit = (next: AfterSave) =>
+    form.handleSubmit(({ title, due }) =>
+      save.mutate({ details: { title, due_on: due || null }, next }),
+    )
 
   return (
     <form
-      onSubmit={form.handleSubmit(({ title, due }) =>
-        save.mutate({ title, due_on: due || null }),
-      )}
+      // Enter: Create & grade for a new one, Save for an edit.
+      onSubmit={submit(editing ? 'list' : 'grade')}
       noValidate
       className="flex flex-col gap-6"
     >
@@ -224,27 +250,66 @@ function AssignmentForm({
 
       <OfflineNote action="save assignments" />
 
-      <Button
-        type="submit"
-        disabled={saving || !online}
-        aria-busy={saving}
-        // The label stays in place (invisible) under the spinner, so the
-        // button keeps its exact size.
-        className={cn(
-          'relative h-11 rounded-lg border-2 border-border text-base font-bold shadow-sm',
-          saving && 'disabled:opacity-100',
-        )}
-      >
-        <span className={cn(saving && 'invisible')}>
-          {editing ? 'Save' : 'Add assignment'}
-        </span>
-        {saving && (
-          <Spinner
-            aria-label="Saving assignment"
-            className="absolute inset-0 m-auto size-5"
+      {editing ? (
+        <SaveButton
+          type="submit"
+          label="Save"
+          busy={saving}
+          disabled={saving || !online}
+        />
+      ) : (
+        // Side by side, the main one on the right, under the thumb.
+        <div className="grid grid-cols-2 gap-3">
+          <SaveButton
+            type="button"
+            variant="secondary"
+            label="Create"
+            busy={savingFor === 'list'}
+            disabled={saving || !online}
+            onClick={(e) => void submit('list')(e)}
           />
-        )}
-      </Button>
+          <SaveButton
+            type="submit"
+            label="Create & grade"
+            busy={savingFor === 'grade'}
+            disabled={saving || !online}
+          />
+        </div>
+      )}
     </form>
+  )
+}
+
+/**
+ * A save button whose label stays in place (invisible) under the spinner,
+ * so it keeps its exact size while saving.
+ */
+function SaveButton({
+  label,
+  busy,
+  variant = 'default',
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'children'> & {
+  label: string
+  busy: boolean
+}) {
+  return (
+    <Button
+      {...props}
+      variant={variant}
+      aria-busy={busy}
+      className={cn(
+        'relative h-12 rounded-lg border-2 border-border px-3 text-base font-bold shadow-sm',
+        busy && 'disabled:opacity-100',
+      )}
+    >
+      <span className={cn('truncate', busy && 'invisible')}>{label}</span>
+      {busy && (
+        <Spinner
+          aria-label="Saving assignment"
+          className="absolute inset-0 m-auto size-5"
+        />
+      )}
+    </Button>
   )
 }
