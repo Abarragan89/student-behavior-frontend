@@ -244,6 +244,48 @@ body {
     /* Firefox fades placeholders on its own as well. */
     opacity: 1;
   }
+
+  /* iPhone and iPad Safari only (-webkit-touch-callout exists nowhere else),
+     so Chrome's phone preview never shows these two problems. */
+  @supports (-webkit-touch-callout: none) {
+    /* Base UI's iOS 26 setup: sheet and dialog backdrops there are
+       position: absolute, so Safari draws them under its own bars. That needs
+       the body positioned, or once the page is scrolled the backdrop covers
+       the top of the page instead of the screen. */
+    body {
+      position: relative;
+    }
+    /* iOS draws date and time fields as native controls and sizes them its
+       own way (content-box, a minimum width of the widest date), so with our
+       padding and border they stick out and the sheet scrolls sideways
+       (WebKit bug 301648, iOS 26). Without the native look they size like
+       every other field, and tapping one still opens the iPhone's picker. */
+    input:is(
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    ) {
+      -webkit-appearance: none;
+      appearance: none;
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: 100%;
+      text-align: left;
+    }
+    /* The value inside the field: no iOS margins around it. (Tailwind's
+       preflight already left-aligns it and keeps an empty field's height.) */
+    input:is(
+        [type='date'],
+        [type='time'],
+        [type='datetime-local'],
+        [type='month'],
+        [type='week']
+      )::-webkit-date-and-time-value {
+      margin: 0;
+    }
+  }
 }
 
 /* The printed report (src/components/student-report.tsx). Its own two colors,
