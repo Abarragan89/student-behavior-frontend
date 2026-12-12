@@ -239,13 +239,15 @@ function AssignmentsContent({
           open={creating}
           onOpenChange={setCreating}
           classroomId={classroom.id}
-          // Straight on to marking students.
-          onSaved={(saved) =>
+          // Create & grade: on to marking students. Create stays here,
+          // where the new one is now first.
+          onSaved={(saved, next) => {
+            if (next !== 'grade') return
             void navigate({
               to: '/assignments/$assignmentId',
               params: { assignmentId: saved.id },
             })
-          }
+          }}
         />
       )}
 
