@@ -127,8 +127,8 @@ function AuthedLayout() {
           (0 with today's status bar style, which keeps the page below it).
           On paper only the page itself shows (e.g. a student's report). */}
       <div className="flex min-h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground md:pt-0 md:pb-0 print:min-h-0 print:bg-white print:p-0">
-        {/* Tablets and laptops only. Phones get the bottom bar instead (+,
-            links, and the offline pill) and the avatar floating at the top
+        {/* Tablets and laptops only. Phones get the bottom bar instead (links,
+            +, and the offline pill) and the avatar floating at the top
             right, so the first screen is all students. */}
         <header className="hidden items-center gap-4 border-b-2 border-border bg-card px-4 py-3 md:flex print:hidden!">
           <Link to={homeOf(me)}>
