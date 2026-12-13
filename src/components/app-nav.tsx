@@ -138,18 +138,19 @@ export function HeaderNav({ className }: { className?: string }) {
 }
 
 /**
- * The phone menu, fixed to the bottom of the screen: the Add menu,
- * Conferences, Lesson Plans, and Classes (a school administrator: their four
- * tabs, no Add menu). The avatar floats at the top right
+ * The phone menu, fixed to the bottom of the screen: Classes (home) at the
+ * left edge, then Conferences, Lesson Plans, and the Add menu at the right
+ * (a school administrator: their tabs, Dashboard first, no Add menu). The
+ * avatar floats at the top right
  * of the page (see _authed.tsx). Phones have no top bar, so the offline
  * pill sits on this bar's top edge. The page leaves room for it.
  */
 export function BottomNav({ className }: { className?: string }) {
   const { data: me } = useQuery(meQueryOptions)
   const links = useLinks(
-    [CONFERENCES, LESSON_PLANS, CLASSES],
-    // Home at the right edge, like Classes for a teacher.
-    [STAFF, STAFF_CONFERENCES, SCHEDULES, CALENDAR, DASHBOARD],
+    [CLASSES, CONFERENCES, LESSON_PLANS],
+    // Home at the left edge, like Classes for a teacher.
+    [DASHBOARD, STAFF_CONFERENCES, SCHEDULES, CALENDAR, STAFF],
   )
   // The + is left out when a co-teacher here has nothing to add.
   const hasAdd = useCreateItems(me).length > 0
@@ -170,10 +171,10 @@ export function BottomNav({ className }: { className?: string }) {
       <div className="pointer-events-none absolute inset-x-0 -top-3.5 flex justify-center">
         <ConnectionStatus />
       </div>
-      <CreateMenu placement="bottom-bar" />
       {links.map((link) => (
         <BottomLink key={link.to} link={link} />
       ))}
+      <CreateMenu placement="bottom-bar" />
     </nav>
   )
 }

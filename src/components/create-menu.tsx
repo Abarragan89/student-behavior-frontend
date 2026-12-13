@@ -70,8 +70,8 @@ export function useCreateItems(me: Me | null | undefined): Array<Item> {
 
 /**
  * The Add menu: things to add. A round + in the top bar on wide screens, and
- * the first tab of the phone bottom bar (placement="bottom-bar", opens upward
- * from the left edge).
+ * the last tab of the phone bottom bar (placement="bottom-bar", opens upward
+ * from the right edge).
  */
 export function CreateMenu({
   placement = 'header',
@@ -117,7 +117,7 @@ export function CreateMenu({
 
       <PopoverContent
         side={inBar ? 'top' : 'bottom'}
-        align={inBar ? 'start' : 'end'}
+        align="end"
         sideOffset={8}
         className="w-56 gap-1 rounded-lg border-2 border-border p-2 shadow-md ring-0"
       >
