@@ -519,7 +519,7 @@ export const guide: Scene = async (ctx) => {
       steps(
         [
           `Type a line and press <b>Enter</b> for the next one. Press <b>Tab</b> to tuck a line under the one above it.`,
-          `${ui('Add a time')} sets when the subject happens. You can turn on a reminder 10 minutes before it starts.`,
+          `${ui('Add a time')} sets when the subject happens. You can turn on a reminder before it starts (10 minutes, or up to an hour).`,
           `The thin <b>+</b> rows add a subject between two others.`,
           `Drag the handle to move a subject. Lines move the same way.`,
           `The <b>⋯</b> menu copies a subject to another day, moves it, or deletes it.`,
@@ -714,7 +714,7 @@ export const guide: Scene = async (ctx) => {
           `</div>`,
       ) +
       tip(
-        `Reminders: in the installed app, ${ui('Account')} → ${ui('Notifications')} sends a nudge 10 minutes before each subject that has a time.`,
+        `Reminders: in the installed app, ${ui('Account')} → ${ui('Notifications')} sends a nudge before each subject that has a time: 5, 10 or 30 minutes, or an hour.`,
       ),
   })
 
@@ -1061,7 +1061,7 @@ export const guide: Scene = async (ctx) => {
       extra(
         'bell',
         'Subject reminders',
-        `In the installed app, turn on notifications to get a nudge 10 minutes before each subject with a time.`,
+        `In the installed app, turn on notifications to get a nudge before each subject with a time (10 minutes, or what you pick).`,
       ) +
       extra(
         'printer',

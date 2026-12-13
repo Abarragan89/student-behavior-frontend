@@ -15,8 +15,10 @@ import { switchSpace } from './workspace'
 // by the service worker (public/push-sw.js). A tap opens that day's plan in
 // Presenter view.
 //
-// They're per device: each phone or computer asks its own permission and is
-// turned on or off on the Account page. New ones need the installed app
+// They're per device: each phone or computer asks its own permission, is
+// turned on or off on the Account page, and picks how long before a subject
+// its reminder comes (5, 10, 30 or 60 minutes; 10 unless changed). New ones
+// need the installed app
 // (iPhones only allow push there, and the website may be a shared school
 // computer). On Android and desktop the installed app and the browser tab
 // share one subscription, so a tab still shows the switch if it's on.
@@ -44,6 +46,53 @@ export function pushSupported() {
     'PushManager' in window &&
     'Notification' in window
   )
+}
+
+// ---------- How long before ----------
+
+/** The lead times a device can pick, in minutes (the server's leadChoices). */
+export const LEAD_CHOICES = [5, 10, 30, 60] as const
+export type LeadMinutes = (typeof LEAD_CHOICES)[number]
+
+/** The server's lead for a device that hasn't picked. */
+export const DEFAULT_LEAD: LeadMinutes = 10
+
+/** "5 minutes", "10 minutes", "30 minutes", "1 hour". */
+export function leadText(minutes: LeadMinutes) {
+  return minutes === 60 ? '1 hour' : `${minutes} minutes`
+}
+
+function isLead(n: unknown): n is LeadMinutes {
+  return LEAD_CHOICES.includes(n as LeadMinutes)
+}
+
+// This device's lead, as the server last confirmed it. It's a setting, not
+// student data, so it's kept outside the installed app too. The server has
+// the real one: lost here, the next sendSubscription brings it back.
+const LEAD_KEY = 'tff:notify-lead'
+
+function savedLead(): LeadMinutes | null {
+  try {
+    const n = Number(localStorage.getItem(LEAD_KEY))
+    return isLead(n) ? n : null
+  } catch {
+    return null
+  }
+}
+
+function saveLead(minutes: LeadMinutes | null) {
+  try {
+    if (minutes === null) localStorage.removeItem(LEAD_KEY)
+    else localStorage.setItem(LEAD_KEY, String(minutes))
+  } catch {
+    // Storage blocked: the server still has it.
+  }
+}
+
+/** This device's lead. Re-renders after setLeadMinutes and app open. */
+export function useLeadMinutes(): LeadMinutes {
+  useSyncExternalStore(subscribeChanges, () => version)
+  return savedLead() ?? DEFAULT_LEAD
 }
 
 // ---------- The server's key ----------
@@ -198,16 +247,42 @@ export async function sendTest() {
   await apiPost('/push/test', { endpoint: sub.endpoint }, { space: null })
 }
 
-function sendSubscription(sub: PushSubscription) {
-  return apiPut(
+type SubscriptionResponse = { subscribed: boolean; lead_minutes: number }
+
+/**
+ * Tells the server about this device. The lead goes too when this device
+ * knows it (left out, the server keeps its own), and the server's answer is
+ * saved, so the two always agree.
+ */
+async function sendSubscription(
+  sub: PushSubscription,
+  lead: LeadMinutes | null = savedLead(),
+) {
+  const res = await apiPut<SubscriptionResponse>(
     '/push/subscription',
     {
       ...sub.toJSON(),
       // The server sends at 9:50 for a 10:00 subject in this zone.
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...(lead !== null && { lead_minutes: lead }),
     },
     { space: null },
   )
+  if (isLead(res.lead_minutes)) saveLead(res.lead_minutes)
+}
+
+/**
+ * Changes how long before a subject this device's reminders come. Needs a
+ * connection; throws if the server didn't take it, and the old choice stays.
+ */
+export async function setLeadMinutes(minutes: LeadMinutes) {
+  try {
+    const sub = await currentSubscription()
+    if (!sub) throw new Error('Not subscribed')
+    await sendSubscription(sub, minutes)
+  } finally {
+    changed()
+  }
 }
 
 /**
@@ -261,6 +336,8 @@ export function stopOnTeacherChange(queryClient: QueryClient) {
     const had = email !== undefined
     email = next
     if (had) {
+      // The next teacher on this device starts from the default.
+      saveLead(null)
       // The server may not take a request now; unsubscribing is enough.
       void currentSubscription()
         .then((sub) => sub?.unsubscribe())
