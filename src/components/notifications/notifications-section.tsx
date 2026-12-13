@@ -15,28 +15,38 @@ import { InstallAppButton } from '#/components/install/install-app'
 import { OfflineNote } from '#/components/offline-note'
 import { ApiError } from '#/lib/api'
 import {
+  LEAD_CHOICES,
+  leadText,
   markOfferSeen,
   pushKeyQueryOptions,
   pushSupported,
   sendTest,
+  setLeadMinutes,
   turnOff,
   turnOn,
+  useLeadMinutes,
   useNotificationStatus,
 } from '#/lib/notifications'
+import type { LeadMinutes } from '#/lib/notifications'
 import { useOnline } from '#/lib/online'
 
 /**
  * The Account page's Notifications card: reminders before each subject on
- * today's lesson plan, turned on or off for this device. Shown in every
- * space: a device's reminders are always its teacher's own.
+ * today's lesson plan, turned on or off for this device, and how long before
+ * a subject they come. Shown in every space: a device's reminders are always
+ * its teacher's own.
  */
 export function NotificationsSection() {
   const headingId = useId()
   const switchId = useId()
+  const leadId = useId()
   const status = useNotificationStatus()
+  const lead = useLeadMinutes()
   const key = useQuery({ ...pushKeyQueryOptions, enabled: pushSupported() })
   const online = useOnline()
-  const [busy, setBusy] = useState<'toggle' | 'test' | null>(null)
+  const [busy, setBusy] = useState<'toggle' | 'test' | 'lead' | null>(null)
+  // The pick shown while it's being saved; the saved one otherwise.
+  const [picking, setPicking] = useState<LeadMinutes | null>(null)
 
   // The server doesn't send them: nothing to offer.
   if (status === 'unavailable') return null
@@ -52,7 +62,7 @@ export function NotificationsSection() {
         markOfferSeen()
         if (result === 'on') {
           toast.success('Notifications are on', {
-            description: 'You’ll get an alert 10 minutes before each subject.',
+            description: `You’ll get an alert ${leadText(lead)} before each subject.`,
           })
         } else if (result === 'failed') {
           toast.error('Couldn’t turn on notifications', {
@@ -64,6 +74,26 @@ export function NotificationsSection() {
         toast('Notifications are off on this device')
       }
     } finally {
+      setBusy(null)
+    }
+  }
+
+  async function changeLead(next: LeadMinutes) {
+    if (busy || next === lead) return
+    setBusy('lead')
+    setPicking(next)
+    try {
+      await setLeadMinutes(next)
+      toast.success(`Reminders ${leadText(next)} before`, {
+        description: `You’ll get an alert ${leadText(next)} before each subject.`,
+      })
+    } catch (error) {
+      console.error('Changing the reminder time failed:', error)
+      toast.error('Couldn’t change the reminder time', {
+        description: 'Check your connection and try again.',
+      })
+    } finally {
+      setPicking(null)
       setBusy(null)
     }
   }
@@ -105,8 +135,8 @@ export function NotificationsSection() {
             Notifications
           </h2>
           <CardDescription>
-            Get an alert 10 minutes before each subject on today’s lesson plan
-            begins. Just for this device.
+            Get an alert before each subject on today’s lesson plan begins. Just
+            for this device.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-start gap-3">
@@ -132,6 +162,29 @@ export function NotificationsSection() {
                   aria-busy={busy === 'toggle'}
                 />
               </div>
+              {on && (
+                <div className="flex w-full items-center justify-between gap-4">
+                  <label htmlFor={leadId} className="text-base font-bold">
+                    Remind me
+                  </label>
+                  <select
+                    id={leadId}
+                    value={picking ?? lead}
+                    onChange={(e) =>
+                      void changeLead(Number(e.target.value) as LeadMinutes)
+                    }
+                    disabled={busy !== null || !online}
+                    aria-busy={busy === 'lead'}
+                    className="h-10 rounded-lg border-2 border-border bg-card px-2 text-sm font-bold outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:opacity-50"
+                  >
+                    {LEAD_CHOICES.map((m) => (
+                      <option key={m} value={m}>
+                        {leadText(m)} before
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               {on && (
                 <Button
                   variant="outline"

@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
 description: 'How TeachForFree handles teacher and student information: what we collect, how we protect it, Google Classroom data, and how to delete it.'
-updated: 2026-11-29
+updated: 2026-12-12
 # Open items. YAML comments never reach the page, and they don't trip the
 # "[TODO" draft guard in LegalLayout.astro, so the site still deploys.
 # Full list: docs/compliance/remaining-checklist.md.
@@ -102,7 +102,7 @@ The sections and lines you write for each day, any start and end times you add, 
 
 ### Notifications (optional)
 
-If you turn on notifications in the installed app, we store, for each device you turn them on for: the address the browser gave us for sending to that device, the keys that encrypt what we send, the device's time zone (so 9:00 means 9:00 where you are), when it was set up, and when the app was last opened on it. We also keep a note of which reminders we sent, so none goes out twice. Each reminder is one subject's title and time from your own lesson plan: "Alert: Math starts in 10 minutes."
+If you turn on notifications in the installed app, we store, for each device you turn them on for: the address the browser gave us for sending to that device, the keys that encrypt what we send, the device's time zone (so 9:00 means 9:00 where you are), how long before a subject you want the alert (5, 10, 30 or 60 minutes), when it was set up, and when the app was last opened on it. We also keep a note of which reminders we sent, so none goes out twice. Each reminder is one subject's title and time from your own lesson plan: "Alert: Math starts in 10 minutes."
 
 ### Substitute links
 

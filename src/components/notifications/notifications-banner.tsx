@@ -17,15 +17,18 @@ import { cn } from '@/lib/utils'
 import {
   markOfferSeen,
   pushKeyQueryOptions,
+  leadText,
   pushSupported,
   turnOn,
+  useLeadMinutes,
   useNotificationStatus,
   useOfferSeen,
 } from '#/lib/notifications'
 
 /**
  * The one-time offer, in the installed app: "Get notified 10 minutes before
- * a subject begins…", with Turn on notifications and No thanks. Shown on the
+ * a subject begins…" (the default; the Account page changes it), with Turn
+ * on notifications and No thanks. Shown on the
  * first page after installing, until the teacher answers either way. No
  * thanks says where to find it later (the Account page).
  */
@@ -33,6 +36,7 @@ export function NotificationsBanner({ className }: { className?: string }) {
   const status = useNotificationStatus()
   const seen = useOfferSeen()
   const key = useQuery({ ...pushKeyQueryOptions, enabled: pushSupported() })
+  const lead = useLeadMinutes()
   const [turningOn, setTurningOn] = useState(false)
   const [noThanksOpen, setNoThanksOpen] = useState(false)
 
@@ -49,7 +53,7 @@ export function NotificationsBanner({ className }: { className?: string }) {
     if (result === 'on') {
       markOfferSeen()
       toast.success('Notifications are on', {
-        description: 'You’ll get an alert 10 minutes before each subject.',
+        description: `You’ll get an alert ${leadText(lead)} before each subject. You can change this on your Account page.`,
       })
     } else if (result === 'blocked') {
       markOfferSeen()
@@ -86,7 +90,8 @@ export function NotificationsBanner({ className }: { className?: string }) {
             <BellRing className="size-4" strokeWidth={3} />
           </span>
           <p className="min-w-0 flex-1 basis-48 text-sm leading-tight font-bold">
-            Get notified 10 minutes before a subject begins to keep you on track
+            Get notified {leadText(lead)} before a subject begins to keep you on
+            track
           </p>
           <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:justify-end">
             <Button
