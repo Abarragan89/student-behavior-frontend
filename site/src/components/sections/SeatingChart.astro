@@ -1,0 +1,50 @@
+---
+// Seating chart: lay out the room from a starting layout, then give marks
+// from the seats, each seat's border showing the day's marks.
+import Showcase from '../media/Showcase.astro'
+import PhonePair from '../media/PhonePair.astro'
+import PhoneShot from '../media/PhoneShot.astro'
+import { CheckList, MoreLink } from '../landing/LandingSections'
+import { SHOTS } from '../../captures'
+
+interface Props {
+  id?: string
+  muted?: boolean
+  /** Link on to the section on /behavior-tracking (not on that page itself). */
+  more?: boolean
+}
+const { id, muted = false, more = true } = Astro.props
+---
+
+<Showcase
+  id={id}
+  muted={muted}
+  reverse
+  isNew
+  eyebrow="Seating chart"
+  eyebrowClass="bg-chart-5 text-foreground"
+  title="Give marks right from your seating chart."
+  lead="Set up your room once: rows, pods, a U, or your own mix of desks and tables. Then tap a seat to give a mark, just like on your class list. Each seat’s border fills in green and red with the day’s marks, so you can see how the room is doing at a glance."
+>
+  <CheckList
+    className="mt-6"
+    items={[
+      'Start from rows, pods or a U-shape, then move, turn and add tables',
+      'Random seating that keeps the students you pick apart',
+      'Your substitute sees the seating chart too',
+    ]}
+  />
+  {
+    more && (
+      <MoreLink
+        href="/behavior-tracking#seating-chart"
+        label="More about the seating chart"
+      />
+    )
+  }
+
+  <PhonePair slot="visual">
+    <PhoneShot slot="back" {...SHOTS.seatingLayouts} size="sm" />
+    <PhoneShot slot="front" {...SHOTS.seatingChart} size="sm" />
+  </PhonePair>
+</Showcase>

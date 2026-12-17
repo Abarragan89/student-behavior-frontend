@@ -1,0 +1,45 @@
+---
+// Two phones, one a step ahead of the other: setting something up (behind),
+// then using it (in front). Slots: "back" and "front".
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<div class:list={['pair', className]}>
+  <div class="pair-back"><slot name="back" /></div>
+  <div class="pair-front"><slot name="front" /></div>
+</div>
+
+<style>
+  /* Twelve columns: the back phone on the left, the front one overlapping
+     its right side and a little lower, so the top of both stays in view. */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+    padding-bottom: 1rem;
+  }
+  .pair :global(.phone) {
+    --phone-max: 250px;
+  }
+  .pair-back {
+    grid-area: 1 / 1 / 2 / 8;
+    rotate: -2deg;
+  }
+  .pair-front {
+    grid-area: 1 / 6 / 2 / 13;
+    z-index: 1;
+    margin-top: 3rem;
+    rotate: 1deg;
+  }
+  @media (min-width: 640px) {
+    .pair-back {
+      grid-column-start: 2;
+    }
+    .pair-front {
+      grid-column-end: 12;
+    }
+  }
+</style>

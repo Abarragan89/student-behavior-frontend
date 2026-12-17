@@ -155,6 +155,14 @@ export const FAQ_GROUPS: Array<FaqGroup> = [
         ],
       },
       {
+        id: 'seating-chart-marks',
+        question: 'Can I give marks from a seating chart?',
+        answer: [
+          'Yes. Open a class and tap Seats. Start from rows, pods of 4, a U-shape or a blank room, then move, turn, add or remove tables until it looks like your room. Seat students yourself, or fill the empty seats A–Z or at random, keeping apart the students you pick.',
+          'Tap a seat to give a mark, just like on your class list. Each seat’s border fills in green and red with today’s marks. A substitute with your link sees the seating chart too, but not which students you keep apart.',
+        ],
+      },
+      {
         id: 'parents',
         question: 'Can parents see the marks?',
         answer: [

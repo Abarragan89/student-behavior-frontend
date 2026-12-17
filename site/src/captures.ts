@@ -32,9 +32,12 @@ import reportWeekly from './assets/captures/report-weekly.png'
 import reportMonthly from './assets/captures/report-monthly.png'
 import planPrintQr from './assets/captures/plan-print-qr.png'
 import conferenceNotice from './assets/captures/conference-notice.png'
+import seatingChart from './assets/captures/seating-chart.png'
+import seatingLayouts from './assets/captures/seating-layouts.png'
 
-// The three printed reports and their PDF come from a local demo database
-// (Jane Doe and her class), not from `npm run capture`.
+// The three printed reports and their PDF, and the two seating chart
+// screens, come from a local demo database (Jane Doe and her class), not
+// from `npm run capture`.
 export { default as reportPdf } from './assets/captures/report-samples.pdf?url'
 
 export type Clip = {
@@ -113,6 +116,14 @@ export const SHOTS = {
   shareDialog: {
     image: shareDialog,
     alt: 'The Share with a substitute drawer: a link for Monday only, a Copy link button, the classes the sub can open, and Turn off link.',
+  },
+  seatingChart: {
+    image: seatingChart,
+    alt: 'The Seats tab for Period 3 · English 7: five tables of four under “Front of room”, three across the front and one in each back corner. Each seat shows a first name and today’s marks, like Mary +2 −0 and Juan +1 −2, and its border is green for the share of positive marks and red for the rest: all green for Mary, mostly red for Juan. Ted, Richard and Joe S. have no marks yet.',
+  },
+  seatingLayouts: {
+    image: seatingLayouts,
+    alt: 'Editing the seating chart: “Start with a layout”, with small previews of Rows, Pods of 4 and U-shape, 20 seats each, and Blank. It’s only a starting point: next you can move, turn, add or remove tables.',
   },
 } satisfies Record<string, { image: ImageMetadata; alt: string }>
 

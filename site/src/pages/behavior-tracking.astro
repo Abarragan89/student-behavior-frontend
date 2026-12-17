@@ -15,6 +15,7 @@ import {
 import type { Feature, Step } from '../components/landing/LandingSections'
 import PhoneVideo from '../components/media/PhoneVideo.astro'
 import PosterPreload from '../components/media/PosterPreload.astro'
+import SeatingChart from '../components/sections/SeatingChart.astro'
 import BehaviorReports from '../components/sections/BehaviorReports.astro'
 import { CLIPS } from '../captures'
 import { faqItems } from '../content/faq'
@@ -22,7 +23,7 @@ import { faqItems } from '../content/faq'
 const steps: Array<Step> = [
   {
     title: 'Open your class',
-    text: 'Every student is a card showing today’s positive and negative marks.',
+    text: 'Every student is a card, or a seat on your seating chart, showing today’s positive and negative marks.',
   },
   {
     title: 'Tap a student',
@@ -70,7 +71,7 @@ const features: Array<Feature> = [
 
 <BaseLayout
   title="Free Classroom Behavior Tracker for Teachers | TeachForFree"
-  description="Track student behavior from your phone: tap a student, tap a mark. Your own marks, whole-class marking, and behavior reports made for you. Free for teachers."
+  description="Track student behavior from your phone: tap a student, tap a mark. Your own marks, a seating chart, and behavior reports made for you. Free for teachers."
   path="/behavior-tracking"
 >
   <PosterPreload slot="head" clip={CLIPS.classMarks} />
@@ -89,12 +90,13 @@ const features: Array<Feature> = [
     </div>
   </Section>
 
-  <BehaviorReports more={false} />
+  <SeatingChart id="seating-chart" more={false} />
+
+  <BehaviorReports more={false} muted />
 
   <Section
     title="Built for the middle of a lesson"
     intro="Everything a busy teacher needs to keep track, and nothing that slows you down."
-    muted
   >
     <FeatureCards items={features} />
   </Section>
@@ -102,6 +104,7 @@ const features: Array<Feature> = [
   <Section
     title="Simple on purpose"
     intro="TeachForFree is a record, not a game. Marks are moments you chose to note, so you can talk them through with students and families."
+    muted
   >
     <CheckList
       items={[
@@ -113,9 +116,15 @@ const features: Array<Feature> = [
     />
   </Section>
 
-  <Section title="Questions about behavior tracking" muted>
+  <Section title="Questions about behavior tracking">
     <FaqList
-      items={faqItems(['customize-marks', 'whole-class', 'parents', 'export'])}
+      items={faqItems([
+        'seating-chart-marks',
+        'customize-marks',
+        'whole-class',
+        'parents',
+        'export',
+      ])}
     />
     <MoreLink href="/faq" label="All questions" />
   </Section>
