@@ -6,6 +6,7 @@ import Hero from '../components/landing/Hero.astro'
 import ClosingBand from '../components/landing/ClosingBand.astro'
 import Section from '../components/Section.astro'
 import FaqList from '../components/FaqList.astro'
+import SeatingChart from '../components/sections/SeatingChart.astro'
 import BehaviorReports from '../components/sections/BehaviorReports.astro'
 import SubPlans from '../components/sections/SubPlans.astro'
 import Conferences from '../components/sections/Conferences.astro'
@@ -60,11 +61,12 @@ const jsonLd = {
   <SignedInRedirect slot="head" />
   <PosterPreload slot="head" clip={CLIPS.planAndMarks} />
   <Hero />
-  <BehaviorReports id="how-it-works" muted />
-  <SubPlans />
-  <Conferences muted />
-  <FreeForever />
-  <Section title="Questions teachers ask" muted>
+  <SeatingChart id="how-it-works" muted />
+  <BehaviorReports />
+  <SubPlans muted />
+  <Conferences />
+  <FreeForever muted />
+  <Section title="Questions teachers ask">
     <div class="max-w-3xl">
       <FaqList
         items={faqItems([

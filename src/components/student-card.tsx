@@ -40,11 +40,7 @@ export function StudentCard({
 }) {
   const fullName = `${student.first_name} ${student.last_name}`.trim()
   const total = today ? today.positive + today.negative : 0
-  const summary = !today
-    ? fullName
-    : total === 0
-      ? `${fullName}, no marks yet today`
-      : `${fullName}, ${today.positive} positive, ${today.negative} negative today`
+  const summary = markSummary(fullName, today)
 
   return (
     <Card
@@ -114,6 +110,18 @@ export function StudentCard({
   )
 }
 
+/**
+ * What a student's card (or seat) reads out: "Ava Adams, 2 positive, 1
+ * negative today", "Ava Adams, no marks yet today", or just the name while
+ * the counts load.
+ */
+export function markSummary(fullName: string, today: Today) {
+  if (!today) return fullName
+  return today.positive + today.negative === 0
+    ? `${fullName}, no marks yet today`
+    : `${fullName}, ${today.positive} positive, ${today.negative} negative today`
+}
+
 /** "+3 −1" in the ring's colors: a card's counts under its ring. */
 export function MarkCounts({
   positive,
@@ -149,6 +157,22 @@ const STROKE = 8
 const GAP = 2.5
 
 /**
+ * How a ring is shared out, out of 100: the green part, the red part, and
+ * the gap left at each place they meet (none unless there are both). Used by
+ * MarkRing and by a seat's border (SeatTile).
+ */
+export function ringShares(positive: number, negative: number) {
+  const total = positive + negative
+  const gap = positive > 0 && negative > 0 ? GAP : 0
+  const usable = 100 - 2 * gap
+  return {
+    gap,
+    positive: total ? (positive / total) * usable : 0,
+    negative: total ? (negative / total) * usable : 0,
+  }
+}
+
+/**
  * A donut around the initials: the green part is the share of today's marks
  * that were positive, the red part the negative ones, going clockwise from
  * the top. Grey with no marks yet. The parts slide when the counts change.
@@ -163,13 +187,12 @@ export function MarkRing({
   className?: string
   children: ReactNode
 }) {
-  const positive = today?.positive ?? 0
-  const negative = today?.negative ?? 0
-  const total = positive + negative
-  const gap = positive > 0 && negative > 0 ? GAP : 0
-  const usable = 100 - 2 * gap
-  const positiveLength = total ? (positive / total) * usable : 0
-  const negativeLength = total ? (negative / total) * usable : 0
+  const total = (today?.positive ?? 0) + (today?.negative ?? 0)
+  const {
+    gap,
+    positive: positiveLength,
+    negative: negativeLength,
+  } = ringShares(today?.positive ?? 0, today?.negative ?? 0)
 
   // Both parts are always drawn (at length 0 when empty), so they can grow
   // and shrink smoothly.

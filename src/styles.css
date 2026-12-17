@@ -305,6 +305,41 @@ body {
   );
 }
 
+/* A seat's border as its mark ring (SeatTile in
+   src/components/seating/seat.tsx): like the card's ring (MarkRing), green
+   for the share of today's marks that were positive and red for the rest,
+   clockwise from the top, with a small gap where they meet. SeatTile sets
+   the green share and the gap, out of 100, and the fill color; registered
+   so they slide when a mark is given or undone. */
+@property --seat-good {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --seat-gap {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --seat-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+.seat-ring {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--seat-fill), var(--seat-fill)) padding-box,
+    conic-gradient(
+        transparent 0 calc(var(--seat-gap) * 0.5%),
+        var(--chart-5) 0 calc((var(--seat-gap) * 0.5 + var(--seat-good)) * 1%),
+        transparent 0 calc((var(--seat-gap) * 1.5 + var(--seat-good)) * 1%),
+        var(--destructive) 0 calc((100 - var(--seat-gap) * 0.5) * 1%),
+        transparent 0
+      )
+      border-box;
+}
+
 @media print {
   /* No paper size: fits Letter and A4 alike. */
   @page {

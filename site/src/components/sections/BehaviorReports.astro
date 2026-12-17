@@ -1,12 +1,10 @@
 ---
-// Behavior data: the student page and the printed report.
+// Behavior data: the printed daily, weekly and monthly reports.
 import { ArrowRight, FileText } from 'lucide-react'
 import Showcase from '../media/Showcase.astro'
-import Stack from '../media/Stack.astro'
-import PaperSheet from '../media/PaperSheet.astro'
-import PhoneShot from '../media/PhoneShot.astro'
+import PaperFan from '../media/PaperFan.astro'
 import { CheckList, MoreLink } from '../landing/LandingSections'
-import { PRINTS, SHOTS, reportPdf } from '../../captures'
+import { PRINTS, reportPdf } from '../../captures'
 
 interface Props {
   id?: string
@@ -21,13 +19,13 @@ const { id, muted = false, more = true } = Astro.props
   id={id}
   muted={muted}
   eyebrow="Behavior reports"
-  title="A detailed behavior chart, made automatically."
-  lead="Every mark is saved with the time it happened. Open a student to see their last 10 school days and any day hour by hour, then print a report for families: what the marks were for, the recent days, and talking points for home."
+  title="Daily, weekly and monthly reports, made automatically."
+  lead="Every mark is saved with the time it happened, and every assignment with how it went. Print a report for families for a day, a week or a month: what went well, what to work on, how their assignments went, and talking points for home."
 >
   <CheckList
     className="mt-6"
     items={[
-      'The busiest hour, worked out for you',
+      'Assignments on every report: complete, half credit or incomplete',
       'Shapes and patterns, so it reads even in black and white',
       'Lines for signatures, or save it as a PDF',
     ]}
@@ -39,14 +37,19 @@ const { id, muted = false, more = true } = Astro.props
       class="inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4 hover:underline dark:text-foreground"
     >
       <FileText className="size-4" aria-hidden />
-      See a sample report (PDF)
+      See sample reports (PDF)
       <ArrowRight className="size-4" aria-hidden />
     </a>
     {more && <MoreLink href="/behavior-tracking" label="More about behavior tracking" className="mt-0" />}
   </div>
 
-  <Stack slot="visual" class="pb-4">
-    <PaperSheet slot="paper" {...PRINTS.report} tilt={2} />
-    <PhoneShot slot="phone" {...SHOTS.studentDay} size="sm" class="-rotate-2" />
-  </Stack>
+  <PaperFan
+    slot="visual"
+    class="pb-4"
+    sheets={[
+      { ...PRINTS.reportDaily, label: 'Daily' },
+      { ...PRINTS.reportWeekly, label: 'Weekly' },
+      { ...PRINTS.reportMonthly, label: 'Monthly' },
+    ]}
+  />
 </Showcase>

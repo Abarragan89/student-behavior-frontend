@@ -17,6 +17,7 @@ import type { ClassGroups } from './groups'
 import { enqueue, retryDelay, shouldRetry, unknownTarget } from './mark-queue'
 import { withQueuedMarks } from './marks'
 import type { MarkBatch, MarkCounts, MarkType, QueuedMark } from './marks'
+import type { SeatingChart } from './seating'
 
 // A substitute teacher's view of one day, through a link the teacher shared
 // (see sub-links.ts for the teacher's side). The link's key is the only
@@ -231,6 +232,25 @@ export function subGroupsQueryOptions(classroomId: string) {
   })
 }
 
+/** The class's seating chart, without the teacher's keep-apart pairs. */
+export function subSeatingQueryOptions(classroomId: string) {
+  return queryOptions({
+    queryKey: [SUB, 'seating-chart', classroomId],
+    queryFn: async ({ client }) => {
+      try {
+        return await subGet<SeatingChart>(
+          `/classrooms/${encodeURIComponent(classroomId)}/seating-chart`,
+        )
+      } catch (error) {
+        onRefused(client, error)
+        throw error
+      }
+    },
+    staleTime: SHARED_STALE_MS,
+    retry: retryUnlessRefused,
+  })
+}
+
 /** Today's counts. The server knows the day; the device's date isn't sent. */
 export function subCountsQueryOptions(classroomId: string) {
   return queryOptions({
@@ -285,6 +305,9 @@ export function subMarkSource(planDate: string): MarkSource {
         refetchInterval: LIVE_REFRESH_MS,
       }),
     canEditGroups: false,
+    useSeatingChart: (classroomId, enabled = true) =>
+      useQuery({ ...subSeatingQueryOptions(classroomId), enabled }),
+    canEditSeating: false,
     enqueue: (queryClient, mark) =>
       enqueue(queryClient, [...SUB_MARK_KEY, mark.kind], mark),
   }

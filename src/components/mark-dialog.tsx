@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { useMarkSource } from '#/lib/mark-source'
 import type { MarkType } from '#/lib/marks'
 import { ResponsiveDialog } from '#/components/responsive-dialogue'
+import { SoundButton } from '#/components/sound-button'
 
 /**
  * Picking a mark to give: positive marks on the left, negative on the right.
@@ -65,6 +66,8 @@ export function MarkDialog({
       title={title}
       description={description}
       showDescription
+      // On phones the roster's toolbar has no room for it.
+      drawerAction={<SoundButton className="sm:hidden" />}
     >
       {markTypes.isPending ? (
         <p

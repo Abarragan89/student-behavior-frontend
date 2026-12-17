@@ -9,22 +9,23 @@ import { formatNet, groupColorClass, groupMembers } from '#/lib/groups'
 import type { StudentGroup } from '#/lib/groups'
 import { useMarkSource } from '#/lib/mark-source'
 import { useOnline } from '#/lib/online'
+import { readRosterPrefs, rememberRosterPrefs } from '#/lib/roster-prefs'
+import type { RosterView } from '#/lib/roster-prefs'
+import { hasChart } from '#/lib/seating'
 import { preloadMarkSounds } from '#/lib/sounds'
 import { GroupEditor } from '#/components/groups/group-editor'
 import { GroupsView } from '#/components/groups/groups-view'
 import { MarkDialog } from '#/components/mark-dialog'
 import { RandomPickDialog } from '#/components/random-pick-dialog'
 import { RosterToolbar } from '#/components/roster-toolbar'
-import type { RosterView } from '#/components/roster-toolbar'
+import { SeatingEditor } from '#/components/seating/seating-editor'
+import { SeatingView } from '#/components/seating/seating-view'
+import type { SeatingEditStep } from '#/components/seating/seating-view'
 import { StudentCard, initials } from '#/components/student-card'
 import { useGiveMark } from '#/hooks/useGiveMark'
 import type { MarkTarget } from '#/hooks/useGiveMark'
 import { useRandomPick } from '#/hooks/useRandomPick'
 import type { RandomPick } from '#/hooks/useRandomPick'
-
-// The tab each class was last on, while the app is open. The roster is keyed
-// by class, so without this every switch would land back on Students.
-const lastView = new Map<string, RosterView>()
 
 /** A group that can be marked or picked: it has members on the roster. */
 type MarkableGroup = StudentGroup & { members: Array<Student> }
@@ -37,9 +38,12 @@ type MarkableGroup = StudentGroup & { members: Array<Student> }
  *
  * Tapping a card opens the marks to give that student. Above the grid (see
  * RosterToolbar):
- * - Students | Groups tabs. Groups shows the class's groups (GroupsView):
- *   tapping one gives the whole group a mark, and Edit changes them
- *   (GroupEditor).
+ * - Students | Seats | Groups tabs. Seats shows the class where it sits
+ *   (SeatingView): tapping a seat does what tapping a card does, and Edit
+ *   changes the chart (SeatingEditor). Groups shows the class's groups
+ *   (GroupsView): tapping one gives the whole group a mark, and Edit
+ *   changes them (GroupEditor). The tab, and whether the chart is flipped,
+ *   are remembered per class on this device (not a substitute's).
  * - "Select" lets the teacher tap several cards and give them all one mark,
  *   or print their behavior reports (when onPrintReports is given). Once
  *   picking, "Select all" picks every card, so the teacher can untick the
@@ -48,8 +52,9 @@ type MarkableGroup = StudentGroup & { members: Array<Student> }
  *   RandomPickDialog), each one once before anyone comes up again.
  *
  * Read-only (a co-teacher who can view but not edit Classes): no marks to
- * give, so no Select or Edit (just the tabs and Random), and a card opens
- * the student's page. A substitute can mark groups but not change them.
+ * give, so no Select or Edit (just the tabs and Random), and a card (or
+ * seat) opens the student's page. A substitute can mark groups and seats
+ * but not change them.
  */
 export function ClassRoster({
   classroom,
@@ -74,13 +79,17 @@ export function ClassRoster({
   const labels = cardLabels(students)
   const labelsById = new Map(students.map((s, i) => [s.id, labels[i]]))
   const labelFor = (s: Student) => labelsById.get(s.id) ?? s.first_name
-  const [view, setView] = useState<RosterView>(
-    () => lastView.get(classroomId) ?? 'students',
-  )
-
   // Today's counts, in the teacher's own time zone (or, for a substitute,
   // the shared day's; see mark-source.tsx).
   const source = useMarkSource()
+  // Nothing is kept on a substitute's device.
+  const keepPrefs = source.kind !== 'sub'
+  const [view, setView] = useState<RosterView>(
+    () => readRosterPrefs(classroomId, keepPrefs).view ?? 'students',
+  )
+  const [flipped, setFlipped] = useState(
+    () => readRosterPrefs(classroomId, keepPrefs).flipped ?? false,
+  )
   const counts = source.useCounts(classroomId)
   const countsByStudent = useMemo(
     () => new Map(counts.data?.students.map((s) => [s.student_id, s])),
@@ -108,6 +117,12 @@ export function ClassRoster({
         .filter((g) => g.members.length > 0),
     [groups.data, students],
   )
+
+  // The class's seating chart. Loaded with the roster too, so the tab opens
+  // ready.
+  const seating = source.useSeatingChart(classroomId)
+  const canEditSeating = !readOnly && source.canEditSeating
+  const [editingSeats, setEditingSeats] = useState<SeatingEditStep | null>(null)
 
   // So the first mark's sound doesn't wait for the download.
   useEffect(() => {
@@ -164,8 +179,28 @@ export function ClassRoster({
   }
 
   function switchView(next: RosterView) {
-    lastView.set(classroomId, next)
+    rememberRosterPrefs(classroomId, { view: next }, keepPrefs)
     setView(next)
+  }
+
+  function flip() {
+    rememberRosterPrefs(classroomId, { flipped: !flipped }, keepPrefs)
+    setFlipped(!flipped)
+  }
+
+  /** A card, seat or chip was tapped. */
+  function pressStudent(student: Student) {
+    if (readOnly) {
+      if (pageLinks) {
+        void navigate({
+          to: '/students/$studentId',
+          params: { studentId: student.id },
+        })
+      }
+      return
+    }
+    if (selecting) toggle(student.id)
+    else openMarks({ kind: 'student', student })
   }
 
   function stopSelecting() {
@@ -210,6 +245,7 @@ export function ClassRoster({
   }, [selecting, dialogOpen])
 
   const onGroups = view === 'groups'
+  const onSeats = view === 'seats'
 
   return (
     <section
@@ -222,9 +258,9 @@ export function ClassRoster({
         onValueChange={(next: RosterView) => switchView(next)}
         className="gap-2"
       >
-        {/* Hidden, not removed, while editing groups: the editor has its own
-            bar, and the panels are named by their tabs. */}
-        <div className={cn(editing && 'hidden')}>
+        {/* Hidden, not removed, while editing groups or seats: the editor
+            has its own bar, and the panels are named by their tabs. */}
+        <div className={cn((editing || editingSeats) && 'hidden')}>
           <RosterToolbar
             view={view}
             readOnly={readOnly}
@@ -264,6 +300,8 @@ export function ClassRoster({
                 : undefined
             }
             editGroupsDisabled={!online || !groups.data}
+            // Nothing to pick on Seats before there's a chart.
+            selectHidden={onSeats && !hasChart(seating.data)}
           />
         </div>
 
@@ -278,23 +316,41 @@ export function ClassRoster({
                   today={todayFor(student.id)}
                   selecting={selecting}
                   selected={selecting && selectedIds.has(student.id)}
-                  onPress={() => {
-                    if (readOnly) {
-                      if (pageLinks) {
-                        void navigate({
-                          to: '/students/$studentId',
-                          params: { studentId: student.id },
-                        })
-                      }
-                      return
-                    }
-                    if (selecting) toggle(student.id)
-                    else openMarks({ kind: 'student', student })
-                  }}
+                  onPress={() => pressStudent(student)}
                 />
               </li>
             ))}
           </ul>
+        </TabsContent>
+        <TabsContent value="seats" tabIndex={-1} className="text-base">
+          {editingSeats && seating.data ? (
+            <SeatingEditor
+              classroomId={classroomId}
+              data={seating.data}
+              students={students}
+              labelFor={labelFor}
+              startStep={editingSeats}
+              flipped={flipped}
+              onFlip={flip}
+              onClose={() => setEditingSeats(null)}
+            />
+          ) : (
+            <SeatingView
+              chart={seating}
+              students={students}
+              todayFor={todayFor}
+              selecting={selecting}
+              selectedIds={selectedIds}
+              onPress={pressStudent}
+              canEdit={canEditSeating}
+              onEdit={(step) => {
+                stopSelecting()
+                setEditingSeats(step)
+              }}
+              flipped={flipped}
+              onFlip={flip}
+            />
+          )}
         </TabsContent>
         <TabsContent
           value="groups"

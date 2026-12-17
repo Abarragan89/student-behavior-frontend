@@ -1,35 +1,38 @@
 import { useEffect, useRef } from 'react'
 import type { Ref } from 'react'
-import { Check, Dices, Minus, Printer, Volume2, VolumeX } from 'lucide-react'
+import { Check, Dices, Minus, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { formatStudentCount } from '#/lib/classroom'
-import { setMarkSoundsMuted, useMarkSoundsMuted } from '#/lib/sounds'
+import type { RosterView } from '#/lib/roster-prefs'
+import { SoundButton } from '#/components/sound-button'
 
-/** What the roster's grid shows: each student, or the teacher's groups. */
-export type RosterView = 'students' | 'groups'
+export type { RosterView }
 
-const linkClass = 'h-9 px-2 text-base font-bold'
+// Tighter on phones, where three tabs, Select and Random share one line.
+const linkClass = 'h-9 px-1.5 text-base font-bold sm:px-2'
 const boxClass =
   'h-9 rounded-lg border-2 border-border bg-card px-2.5 text-base font-bold'
 
 // A segmented control, in the app's look rather than shadcn's: black border,
 // and the open tab filled like the open page in the nav.
-const tabsListClass =
+export const tabsListClass =
   'gap-0.5 rounded-lg border-2 border-border bg-card p-0.5 group-data-horizontal/tabs:h-9'
-const tabClass = cn(
-  'rounded-md px-2.5 text-sm font-bold text-foreground transition-colors not-data-active:hover:bg-muted focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:px-3 sm:text-base dark:text-foreground',
+export const tabClass = cn(
+  'rounded-md px-1.5 text-sm font-bold text-foreground transition-colors not-data-active:hover:bg-muted focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:px-3 sm:text-base dark:text-foreground',
   'data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground',
 )
 
 /**
  * The row above the roster's grid. Kept to one line on a phone, so the
- * smaller labels there are shorter, and Random and Print are just icons.
+ * smaller labels there are shorter, Random and Print are just icons, and
+ * the speaker is in the mark picker instead (see SoundButton).
  *
- * Normally: the Students | Groups tabs on the left; on the right the speaker
- * button (not read-only), "Select" (students) or "Edit" (groups, for whoever
- * may change them), then Random.
+ * Normally: the Students | Seats | Groups tabs on the left; on the right
+ * the speaker button (not read-only, from `sm` up), "Select" (students and
+ * seats) or "Edit" (groups, for whoever may change them), then Random. The
+ * seating chart's Edit is on the chart itself, by the front of the room.
  *
  * While picking students, the tabs make way for a Select all tick box, and
  * the right has Cancel, Print (their behavior reports, when onPrint is
@@ -50,6 +53,7 @@ export function RosterToolbar({
   randomDisabled,
   onEditGroups,
   editGroupsDisabled = false,
+  selectHidden = false,
 }: {
   view: RosterView
   /** Can't give marks: no picking, just the tabs and Random. */
@@ -70,6 +74,8 @@ export function RosterToolbar({
   onEditGroups?: () => void
   /** Offline, or the groups haven't loaded. */
   editGroupsDisabled?: boolean
+  /** Nothing to pick on this tab (Seats, with no chart yet). */
+  selectHidden?: boolean
 }) {
   // The pressed button disappears when the bar switches, so move focus to
   // the first button of the new set. Only on a switch, not on the first
@@ -86,7 +92,7 @@ export function RosterToolbar({
   const randomLabel = groups ? 'Pick a random group' : 'Pick a random student'
 
   return (
-    <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
+    <div className="mb-1 flex min-h-9 items-center justify-between gap-1 sm:gap-2">
       <div className="flex min-w-0 items-center">
         {/* Hidden, not removed, while picking: the panels are named by
             their tabs. */}
@@ -98,6 +104,9 @@ export function RosterToolbar({
         >
           <TabsTrigger value="students" className={tabClass}>
             Students
+          </TabsTrigger>
+          <TabsTrigger value="seats" className={tabClass}>
+            Seats
           </TabsTrigger>
           <TabsTrigger value="groups" className={tabClass}>
             Groups
@@ -165,8 +174,8 @@ export function RosterToolbar({
           </>
         ) : (
           <>
-            {!readOnly && <SoundButton />}
-            {!readOnly && !groups && (
+            {!readOnly && <SoundButton className="max-sm:hidden" />}
+            {!readOnly && !groups && !selectHidden && (
               <Button
                 ref={firstRef}
                 variant="link"
@@ -248,31 +257,6 @@ function SelectAllButton({
       </span>
       <span className="sm:hidden">All</span>
       <span className="max-sm:hidden">Select all</span>
-    </button>
-  )
-}
-
-/**
- * Turns the sound marks make on or off (see src/lib/sounds.ts), on this
- * device. Pressed means on.
- */
-function SoundButton() {
-  const muted = useMarkSoundsMuted()
-
-  return (
-    <button
-      type="button"
-      aria-label="Mark sounds"
-      aria-pressed={!muted}
-      title={muted ? 'Sounds off' : 'Sounds on'}
-      onClick={() => setMarkSoundsMuted(!muted)}
-      className="flex size-9 shrink-0 items-center justify-center rounded-lg text-primary outline-none hover:bg-muted focus-visible:ring-4 focus-visible:ring-ring"
-    >
-      {muted ? (
-        <VolumeX className="size-5" aria-hidden />
-      ) : (
-        <Volume2 className="size-5" aria-hidden />
-      )}
     </button>
   )
 }

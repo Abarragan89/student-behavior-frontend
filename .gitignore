@@ -21,3 +21,7 @@ scripts/capture/.out
 *.xlsx
 
 /scratch
+
+# Demo data + screenshots (local only): the student_behavior_demo database's
+# seed and screenshot scripts, keys and output
+scripts/demo/

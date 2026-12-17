@@ -16,6 +16,8 @@ import {
   markTypesQueryOptions,
 } from './marks'
 import type { MarkCounts, MarkType, QueuedMark } from './marks'
+import { seatingQueryOptions } from './seating'
+import type { SeatingChart } from './seating'
 
 /**
  * Where a class's marks are read from and sent to. The student grid, the mark
@@ -45,6 +47,13 @@ export type MarkSource = {
   ) => UseQueryResult<ClassGroups>
   /** Whether groups can be made and changed here: the teacher, not a sub. */
   canEditGroups: boolean
+  /** The class's seating chart (see seating.ts). */
+  useSeatingChart: (
+    classroomId: string,
+    enabled?: boolean,
+  ) => UseQueryResult<SeatingChart>
+  /** Whether seating charts can be made and changed here: not by a sub. */
+  canEditSeating: boolean
   /** Sends a tap or an Undo (see mark-queue.ts). */
   enqueue: (queryClient: QueryClient, mark: QueuedMark) => void
 }
@@ -74,6 +83,9 @@ const teacherSource: MarkSource = {
       refetchInterval: LIVE_REFRESH_MS,
     }),
   canEditGroups: true,
+  useSeatingChart: (classroomId, enabled = true) =>
+    useQuery({ ...seatingQueryOptions(classroomId), enabled }),
+  canEditSeating: true,
   enqueue: enqueueMark,
 }
 

@@ -27,11 +27,18 @@ import studentDay from './assets/captures/student-day.png'
 import studentMarks from './assets/captures/student-marks.png'
 import calendar from './assets/captures/calendar.png'
 import shareDialog from './assets/captures/share-dialog.png'
-import report from './assets/captures/report.png'
+import reportDaily from './assets/captures/report-daily.png'
+import reportWeekly from './assets/captures/report-weekly.png'
+import reportMonthly from './assets/captures/report-monthly.png'
 import planPrintQr from './assets/captures/plan-print-qr.png'
 import conferenceNotice from './assets/captures/conference-notice.png'
+import seatingChart from './assets/captures/seating-chart.png'
+import seatingLayouts from './assets/captures/seating-layouts.png'
 
-export { default as reportPdf } from './assets/captures/report-sample.pdf?url'
+// The three printed reports and their PDF, and the two seating chart
+// screens, come from a local demo database (Jane Doe and her class), not
+// from `npm run capture`.
+export { default as reportPdf } from './assets/captures/report-samples.pdf?url'
 
 export type Clip = {
   src: string
@@ -110,12 +117,28 @@ export const SHOTS = {
     image: shareDialog,
     alt: 'The Share with a substitute drawer: a link for Monday only, a Copy link button, the classes the sub can open, and Turn off link.',
   },
+  seatingChart: {
+    image: seatingChart,
+    alt: 'The Seats tab for Period 3 · English 7: five tables of four under “Front of room”, three across the front and one in each back corner. Each seat shows a first name and today’s marks, like Mary +2 −0 and Juan +1 −2, and its border is green for the share of positive marks and red for the rest: all green for Mary, mostly red for Juan. Ted, Richard and Joe S. have no marks yet.',
+  },
+  seatingLayouts: {
+    image: seatingLayouts,
+    alt: 'Editing the seating chart: “Start with a layout”, with small previews of Rows, Pods of 4 and U-shape, 20 seats each, and Blank. It’s only a starting point: next you can move, turn, add or remove tables.',
+  },
 } satisfies Record<string, { image: ImageMetadata; alt: string }>
 
 export const PRINTS = {
-  report: {
-    image: report,
-    alt: 'A printed behavior report for Marcus Bell: 2 positive and 4 needs-work marks, what they were for, a chart of the last 10 school days (7 positive, 14 needs work in all), a timeline of the day, talking points for home and signature lines.',
+  reportDaily: {
+    image: reportDaily,
+    alt: 'A printed daily report for Jane Doe: 4 positive marks and 2 that need work, what went well and what to work on with the teacher’s notes, her 3 assignments that day (complete, half credit and incomplete), talking points for home and signature lines.',
+  },
+  reportWeekly: {
+    image: reportWeekly,
+    alt: 'A printed weekly report for Jane Doe: 12 positive marks and 6 that need work, day by day from Monday to Friday, a 70% assignment grade with each assignment listed under Classwork, Forms and Homework, talking points for home and signature lines.',
+  },
+  reportMonthly: {
+    image: reportMonthly,
+    alt: 'A printed monthly report for Jane Doe: 29 positive marks and 15 that need work, week by week with her best week starred, an 85% assignment grade with a percentage for Classwork, Forms and Homework, talking points for home and signature lines.',
   },
   planPrintQr: {
     image: planPrintQr,
