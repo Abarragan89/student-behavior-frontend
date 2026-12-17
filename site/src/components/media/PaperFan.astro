@@ -1,0 +1,76 @@
+---
+// Several printed pages fanned out, like a small stack on a desk: the first
+// in front, lower and to the left; the others behind, higher and further
+// right, so their tops (the report's name and dates) stay in view. Each has
+// a label tab on its top edge. Used for the daily, weekly and monthly
+// reports.
+import type { ImageMetadata } from 'astro'
+import PaperSheet from './PaperSheet.astro'
+
+interface Props {
+  /** Front first. Three at most. */
+  sheets: Array<{ image: ImageMetadata; alt: string; label: string }>
+  class?: string
+}
+const { sheets, class: className } = Astro.props
+// Back to front in the page, so the front sheet is drawn last.
+const TILTS = [-2.5, 1.5, 3.5]
+const placed = sheets.map((sheet, i) => ({ ...sheet, depth: i, tilt: TILTS[i] ?? 0 })).reverse()
+---
+
+<div class:list={['fan', className]} style={`--count: ${sheets.length}`}>
+  {
+    placed.map((sheet) => (
+      <figure class="fan-sheet" style={`--depth: ${sheet.depth}`}>
+        <span class="fan-tab" aria-hidden="true">
+          {sheet.label}
+        </span>
+        <PaperSheet image={sheet.image} alt={sheet.alt} tilt={sheet.tilt} />
+      </figure>
+    ))
+  }
+</div>
+
+<style>
+  /* All sheets share one grid cell; each sits a step further up and right
+     than the one in front of it. The cell is as tall as the tallest sheet
+     plus the steps, so nothing overflows the section. */
+  .fan {
+    --step-x: 11%;
+    --step-y: 2.25rem;
+    display: grid;
+    padding-top: 0.75rem;
+  }
+  .fan-sheet {
+    grid-area: 1 / 1;
+    position: relative;
+    margin: 0;
+    width: calc(100% - (var(--count) - 1) * var(--step-x));
+    margin-left: calc(var(--depth) * var(--step-x));
+    margin-top: calc((var(--count) - 1 - var(--depth)) * var(--step-y));
+  }
+  .fan-tab {
+    position: absolute;
+    z-index: 1;
+    top: -0.85rem;
+    left: 1.25rem;
+    border: 2px solid var(--border);
+    border-radius: 9999px;
+    background: var(--card);
+    color: var(--card-foreground);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    box-shadow: 2px 2px 0 0 var(--border);
+  }
+  @media (min-width: 640px) {
+    .fan {
+      --step-x: 13%;
+      --step-y: 3rem;
+    }
+    .fan-tab {
+      font-size: 0.875rem;
+    }
+  }
+</style>

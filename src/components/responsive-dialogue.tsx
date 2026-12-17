@@ -53,6 +53,7 @@ export function ResponsiveDialog({
   className,
   initialFocus,
   keyboardAware = false,
+  drawerAction,
 }: {
   children: React.ReactNode
   isOpen: boolean
@@ -73,6 +74,12 @@ export function ResponsiveDialog({
    * keyboard instead of being covered by it.
    */
   keyboardAware?: boolean
+  /**
+   * A small button in the drawer's top-right corner, beside the title (the
+   * mark picker's speaker). Drawer only: the dialog has its close button
+   * there.
+   */
+  drawerAction?: React.ReactNode
 }) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const drawerRef = React.useRef<HTMLDivElement>(null)
@@ -121,7 +128,10 @@ export function ResponsiveDialog({
       // announce the drawer.
       initialFocus={drawerRef}
     >
-      <DrawerHeader>
+      <DrawerHeader className={cn(drawerAction && 'relative px-14')}>
+        {drawerAction && (
+          <div className="absolute top-2 right-3">{drawerAction}</div>
+        )}
         <DrawerTitle>{title}</DrawerTitle>
         {description && (
           <DrawerDescription className={descriptionClass}>

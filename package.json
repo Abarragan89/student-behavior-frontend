@@ -16,7 +16,8 @@
     "check": "prettier --check .",
     "check:site": "astro check --root site",
     "generate-pwa-assets": "node scripts/generate-branding.mjs && pwa-assets-generator",
-    "capture": "node scripts/capture/run.ts"
+    "capture": "node scripts/capture/run.ts",
+    "test": "node --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.2",

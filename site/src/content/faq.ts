@@ -158,7 +158,7 @@ export const FAQ_GROUPS: Array<FaqGroup> = [
         id: 'parents',
         question: 'Can parents see the marks?',
         answer: [
-          'There are no parent accounts or messages. Instead, you can print a student’s report for any day, or save it as a PDF. It shows that day’s marks, the last 10 school days, what the marks were for, talking points for home, and lines for signatures.',
+          'There are no parent accounts or messages. Instead, you can print a student’s daily, weekly or monthly report, or save it as a PDF. It shows their marks and what they were for, their assignments (complete, half credit or incomplete), talking points for home, and lines for signatures.',
         ],
       },
       {

@@ -276,6 +276,11 @@ export function forgetRemovedStudent(
   // The server took them out of their group in this class. Groups show
   // members through the roster, so they're gone from it already.
   void queryClient.invalidateQueries({ queryKey: ['groups', classroomId] })
+  // Their seat and keep-apart pairs too (the chart is read through the
+  // roster as well).
+  void queryClient.invalidateQueries({
+    queryKey: ['seating-chart', classroomId],
+  })
 
   if (deleted) {
     for (const key of ['student', 'student-marks', 'student-daily']) {

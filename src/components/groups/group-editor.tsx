@@ -65,13 +65,13 @@ const boxClass =
 // Pick first, drag second: a tap always picks, so a press has to be held
 // still a moment (touch) or moved a few pixels (mouse) to start a drag. On
 // touch, moving during the hold scrolls the page as usual.
-const SENSOR_OPTIONS = {
+export const SENSOR_OPTIONS = {
   mouse: { activationConstraint: { distance: 6 } },
   touch: { activationConstraint: { delay: 250, tolerance: 8 } },
 }
 
 // Where the pointer is, or else whatever the chip overlaps most.
-const collision: CollisionDetection = (args) => {
+export const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args)
   return hits.length > 0 ? hits : rectIntersection(args)
 }
@@ -703,15 +703,15 @@ export function GroupEditor({
   )
 }
 
-const retryNote = 'Check your connection and try again.'
+export const retryNote = 'Check your connection and try again.'
 
-const chipClass =
+export const chipClass =
   'inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border-2 border-border bg-card px-3 text-sm font-bold'
-const moveClass =
+export const moveClass =
   'flex h-10 shrink-0 items-center gap-2 rounded-lg border-2 border-border bg-card px-3 text-sm font-bold whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-4 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none'
 
 /** A panel students can be dropped on: a group, or "Not in a group". */
-function DropZone({
+export function DropZone({
   id,
   label,
   className,
@@ -738,11 +738,11 @@ function DropZone({
   )
 }
 
-function PanelHeading({ children }: { children: ReactNode }) {
+export function PanelHeading({ children }: { children: ReactNode }) {
   return <h3 className="text-base font-bold">{children}</h3>
 }
 
-function Chips({ children }: { children: ReactNode }) {
+export function Chips({ children }: { children: ReactNode }) {
   return <ul className="flex flex-wrap gap-1.5">{children}</ul>
 }
 
@@ -751,7 +751,7 @@ function Chips({ children }: { children: ReactNode }) {
  * dnd-kit's own attributes, so it stays a plain toggle button for screen
  * readers, which use picking instead of dragging.
  */
-function StudentChip({
+export function StudentChip({
   student,
   label,
   picked,

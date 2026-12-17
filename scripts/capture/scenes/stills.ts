@@ -1,5 +1,6 @@
-// Screenshots: the student page, and the printed report, lesson plan and
-// conference notice (rendered as on paper).
+// Screenshots: the student page, and the printed lesson plan and conference
+// notice (rendered as on paper). The site's printed reports (daily, weekly,
+// monthly) come from a local demo database instead, not from this scene.
 import { mkdirSync } from 'node:fs'
 import type { Page } from 'playwright'
 import { paper, phone } from '../lib/browser.ts'
@@ -64,17 +65,8 @@ export const stills: Scene = async (ctx) => {
   made.push(await phoneShot(p, 'calendar'))
   await p.context.close()
 
-  // Paper: the report (and a PDF of it).
-  const r = await paper(paperBrowser, clock, t.token)
-  await r.page.goto(`${APP_URL}/students/${marcusId}?date=${yesterday}`)
-  await reportReady(r.page)
-  await wait(900)
-  made.push(await printShot(r.page, 'article:visible', `${STILLS}report.png`))
-  const pdf = `${STILLS}report-sample.pdf`
-  await r.page.pdf({ path: pdf, format: 'Letter', printBackground: true })
-  made.push(pdf)
-
   // Paper: today's plan with the substitute QR code.
+  const r = await paper(paperBrowser, clock, t.token)
   await r.page.goto(`${APP_URL}/lesson-plans/${clock.today}`)
   await r.page.getByRole('button', { name: 'Print this plan' }).click()
   await r.page.getByRole('button', { name: 'Print with QR code' }).click()

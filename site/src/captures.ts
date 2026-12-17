@@ -27,11 +27,15 @@ import studentDay from './assets/captures/student-day.png'
 import studentMarks from './assets/captures/student-marks.png'
 import calendar from './assets/captures/calendar.png'
 import shareDialog from './assets/captures/share-dialog.png'
-import report from './assets/captures/report.png'
+import reportDaily from './assets/captures/report-daily.png'
+import reportWeekly from './assets/captures/report-weekly.png'
+import reportMonthly from './assets/captures/report-monthly.png'
 import planPrintQr from './assets/captures/plan-print-qr.png'
 import conferenceNotice from './assets/captures/conference-notice.png'
 
-export { default as reportPdf } from './assets/captures/report-sample.pdf?url'
+// The three printed reports and their PDF come from a local demo database
+// (Jane Doe and her class), not from `npm run capture`.
+export { default as reportPdf } from './assets/captures/report-samples.pdf?url'
 
 export type Clip = {
   src: string
@@ -113,9 +117,17 @@ export const SHOTS = {
 } satisfies Record<string, { image: ImageMetadata; alt: string }>
 
 export const PRINTS = {
-  report: {
-    image: report,
-    alt: 'A printed behavior report for Marcus Bell: 2 positive and 4 needs-work marks, what they were for, a chart of the last 10 school days (7 positive, 14 needs work in all), a timeline of the day, talking points for home and signature lines.',
+  reportDaily: {
+    image: reportDaily,
+    alt: 'A printed daily report for Jane Doe: 4 positive marks and 2 that need work, what went well and what to work on with the teacher’s notes, her 3 assignments that day (complete, half credit and incomplete), talking points for home and signature lines.',
+  },
+  reportWeekly: {
+    image: reportWeekly,
+    alt: 'A printed weekly report for Jane Doe: 12 positive marks and 6 that need work, day by day from Monday to Friday, a 70% assignment grade with each assignment listed under Classwork, Forms and Homework, talking points for home and signature lines.',
+  },
+  reportMonthly: {
+    image: reportMonthly,
+    alt: 'A printed monthly report for Jane Doe: 29 positive marks and 15 that need work, week by week with her best week starred, an 85% assignment grade with a percentage for Classwork, Forms and Homework, talking points for home and signature lines.',
   },
   planPrintQr: {
     image: planPrintQr,

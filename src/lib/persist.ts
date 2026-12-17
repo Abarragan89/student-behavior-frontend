@@ -37,12 +37,15 @@ export const MARK_QUEUE_KEY = 'tff:mark-queue'
 /** First part of the query keys worth saving. */
 // 'groups': group names and members (ids), so the Groups tab and its team
 // points work offline. Names may name students, like the roster in 'me'.
+// 'seating-chart': ids and positions only (keep-apart pairs too, as ids),
+// so the Seats tab works offline.
 const SAVED_QUERIES = new Set([
   'me',
   'mark-types',
   'mark-counts',
   'student',
   'groups',
+  'seating-chart',
 ])
 
 /**
