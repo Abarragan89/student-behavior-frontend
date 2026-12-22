@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   Link,
   Navigate,
@@ -26,6 +26,7 @@ import type { FeatureKey } from '#/lib/coteachers'
 import { homeOf, isSchoolAdmin, permissionIn, spaceOf } from '#/lib/workspace'
 import { OfflineError, isOnline, onReconnect } from '#/lib/online'
 import { isStandalone } from '#/lib/pwa-install'
+import { healViewportOnIos } from '#/lib/ios-viewport'
 
 // Layout for pages that need a login: put them in src/routes/_authed/.
 // The leading "_" keeps it out of the URL (_authed/classes.tsx → /classes).
@@ -75,6 +76,10 @@ function AuthedLayout() {
   const { data: me } = useMe()
   // Reminder taps while the app is open, and this device's subscription.
   useReminders(!!me)
+  // In the installed iPhone app, the bottom bar can float mid-page after the
+  // keyboard or a return to the app (a WebKit bug, see ios-viewport.ts).
+  const pageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => healViewportOnIos(() => pageRef.current), [])
   const fullScreen = useMatches({
     select: (matches) => matches.some((m) => m.staticData.fullScreen),
   })
@@ -125,8 +130,13 @@ function AuthedLayout() {
           (flex-1). On phones the bottom padding leaves room for the fixed
           bottom bar, and the top padding keeps pages clear of the notch
           (0 with today's status bar style, which keeps the page below it).
-          On paper only the page itself shows (e.g. a student's report). */}
-      <div className="flex min-h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground md:pt-0 md:pb-0 print:min-h-0 print:bg-white print:p-0">
+          On paper only the page itself shows (e.g. a student's report).
+          healViewportOnIos sets its style directly: never give it a style
+          prop. */}
+      <div
+        ref={pageRef}
+        className="flex min-h-dvh flex-col bg-background pt-[env(safe-area-inset-top)] pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground md:pt-0 md:pb-0 print:min-h-0 print:bg-white print:p-0"
+      >
         {/* Tablets and laptops only. Phones get the bottom bar instead (links,
             +, and the offline pill) and the avatar floating at the top
             right, so the first screen is all students. */}

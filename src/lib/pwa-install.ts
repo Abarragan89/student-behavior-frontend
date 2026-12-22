@@ -173,13 +173,22 @@ const IN_APP_BROWSERS: [RegExp, string][] = [
   [/GSA\//, 'the Google app'],
 ]
 
+/** An iPhone, iPad or iPod, in any browser or as the installed app. */
+export function isIos(
+  ua = navigator.userAgent,
+  maxTouchPoints = navigator.maxTouchPoints,
+): boolean {
+  // iPads ask for the desktop site, so they look like a Mac with a touchscreen.
+  return (
+    /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)
+  )
+}
+
 export function detectPlatform(
   ua: string,
   maxTouchPoints: number,
 ): PlatformInfo {
-  // iPads ask for the desktop site, so they look like a Mac with a touchscreen.
-  const ios =
-    /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)
+  const ios = isIos(ua, maxTouchPoints)
   const android = /Android/.test(ua)
 
   const inApp = IN_APP_BROWSERS.find(([pattern]) => pattern.test(ua))
