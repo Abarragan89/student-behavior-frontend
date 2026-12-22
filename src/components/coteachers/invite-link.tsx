@@ -30,7 +30,7 @@ export function InviteLink({
       </div>
       <p className="text-center text-sm text-muted-foreground">
         Your co-teacher scans this with their phone camera, or opens the link,
-        and signs in with Google.
+        and signs in with Google or Microsoft.
       </p>
 
       <div className="flex flex-col gap-2">
@@ -47,7 +47,7 @@ export function InviteLink({
         <SendLinkButtons
           url={invite.url}
           shareTitle="Co-teach with me"
-          shareText={`${ownerName} invited you to co-teach on TeachForFree. Open this link and sign in with Google.`}
+          shareText={`${ownerName} invited you to co-teach on TeachForFree. Open this link and sign in with Google or Microsoft.`}
           copiedDescription="Paste it in a text or email to your co-teacher."
         />
       </div>

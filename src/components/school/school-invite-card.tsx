@@ -67,8 +67,8 @@ export function SchoolInviteCard({
           </h2>
           <CardDescription className="text-base">
             {open
-              ? 'Send this link to your teachers. They open it, sign in with Google, and join your school.'
-              : 'Make a link to send your teachers. They open it, sign in with Google, and join your school.'}
+              ? 'Send this link to your teachers. They open it, sign in with Google or Microsoft, and join your school.'
+              : 'Make a link to send your teachers. They open it, sign in with Google or Microsoft, and join your school.'}
           </CardDescription>
           {onDismiss && (
             <CardAction>

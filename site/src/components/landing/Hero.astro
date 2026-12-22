@@ -7,7 +7,7 @@ import InstallApp from '../islands/InstallApp'
 import PhoneVideo from '../media/PhoneVideo.astro'
 import { Eyebrow } from './LandingSections'
 import { CLIPS } from '../../captures'
-import { loginUrl } from '../../site'
+import { signInUrl } from '../../site'
 ---
 
 <section
@@ -32,8 +32,8 @@ import { loginUrl } from '../../site'
       lines as you go, and give a student a mark in two taps.
     </p>
     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-      <ButtonLink href={loginUrl} rel="nofollow">
-        Sign in with Google — it’s free
+      <ButtonLink href={signInUrl} rel="nofollow">
+        Get started — it’s free
       </ButtonLink>
       <InstallApp client:only="react" placement="hero">
         <!-- Holds the button's place on phones until it appears. -->

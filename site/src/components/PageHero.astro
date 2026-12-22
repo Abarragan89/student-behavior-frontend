@@ -4,7 +4,7 @@
 // beside it (the "visual" slot), sized so both fit on the first screen.
 import ButtonLink from './ButtonLink.astro'
 import { Eyebrow } from './landing/LandingSections'
-import { loginUrl } from '../site'
+import { signInUrl } from '../site'
 
 interface Props {
   eyebrow: string
@@ -12,7 +12,7 @@ interface Props {
   eyebrowClass?: string
   title: string
   lead: string
-  /** The main button; signing in with Google by default. */
+  /** The main button; the sign-in page by default. */
   primary?: { href: string; label: string; rel?: string }
   /** A second, outlined button, e.g. a jump to a section below. */
   secondary?: { href: string; label: string }
@@ -23,8 +23,8 @@ const {
   title,
   lead,
   primary = {
-    href: loginUrl,
-    label: 'Sign in with Google — it’s free',
+    href: signInUrl,
+    label: 'Get started — it’s free',
     rel: 'nofollow',
   },
   secondary,

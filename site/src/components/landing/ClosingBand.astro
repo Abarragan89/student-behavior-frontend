@@ -2,22 +2,22 @@
 // The last band on a page: one heading, one sentence, one button. Signing in
 // by default; the schools page points it at starting a school.
 import ButtonLink from '../ButtonLink.astro'
-import { loginUrl } from '../../site'
+import { signInUrl } from '../../site'
 
 interface Props {
   title?: string
   text?: string
   href?: string
   label?: string
-  /** nofollow for the API's sign-in URL, which isn't a page to index. */
+  /** nofollow for the app's sign-in page, which isn't a page to index. */
   rel?: string
 }
 const {
   title = 'Ready for tomorrow’s class?',
-  text = 'Sign in with Google to get started. It’s free, and you don’t need a credit card.',
-  href = loginUrl,
-  label = 'Sign in with Google',
-  rel = href === loginUrl ? 'nofollow' : undefined,
+  text = 'Sign in with your Google or Microsoft account to get started. It’s free, and you don’t need a credit card.',
+  href = signInUrl,
+  label = 'Get started',
+  rel = href === signInUrl ? 'nofollow' : undefined,
 } = Astro.props
 ---
 

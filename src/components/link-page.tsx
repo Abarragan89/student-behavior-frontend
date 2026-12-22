@@ -11,7 +11,10 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { GoogleIcon } from '#/components/GoogleIcon'
+import { MicrosoftIcon } from '#/components/MicrosoftIcon'
 import { Wordmark } from '#/components/Wordmark'
+import { loginUrlFor } from '#/lib/api'
+import type { AfterSignIn, SignInProvider } from '#/lib/api'
 import { useLogout } from '#/lib/auth'
 import { useOnline } from '#/lib/online'
 
@@ -19,10 +22,20 @@ import { useOnline } from '#/lib/online'
 // co-teacher invite (/invite), a school's join link (/join), and starting a
 // school (/school/start). The logo, one card, and what goes in it.
 
-export const googleButtonClass = cn(
+export const signInButtonClass = cn(
   buttonVariants({ variant: 'outline' }),
   'h-12 w-full gap-3 rounded-lg border-2 border-border bg-card text-base font-bold text-card-foreground shadow-md',
 )
+
+/** The sign-in buttons, in order: Google first, as most teachers use it. */
+export const SIGN_IN_PROVIDERS: ReadonlyArray<{
+  id: SignInProvider
+  name: string
+  Icon: () => ReactNode
+}> = [
+  { id: 'google', name: 'Google', Icon: GoogleIcon },
+  { id: 'microsoft', name: 'Microsoft', Icon: MicrosoftIcon },
+]
 
 /** The logo above one centered card. */
 export function LinkPage({ children }: { children: ReactNode }) {
@@ -68,35 +81,48 @@ export function LinkPageHeader({
 }
 
 /**
- * Signed out: the usual Google button. `href` is a login link that comes back
- * to this page; `onClick` runs just before leaving (e.g. "join on return").
+ * Signed out: "Continue with Google" and "Continue with Microsoft". They come
+ * back to `next` (this page), or Classes; `onClick` runs just before leaving
+ * (e.g. "join on return").
  */
-export function SignInWithGoogle({
-  href,
+export function SignInButtons({
+  next,
   onClick,
-  note = 'Use your school Google account. New to TeachForFree? Signing in creates your free account.',
+  note = 'Use your school account. New to TeachForFree? Signing in creates your free account.',
 }: {
-  href: string
+  next?: AfterSignIn
   onClick?: () => void
   note?: ReactNode
 }) {
   const online = useOnline()
   return (
     <div className="flex flex-col gap-3">
-      {online ? (
-        <a href={href} onClick={onClick} className={googleButtonClass}>
-          <GoogleIcon />
-          Continue with Google
-        </a>
-      ) : (
-        <>
-          <Button variant="outline" disabled className={googleButtonClass}>
-            <GoogleIcon />
-            Continue with Google
+      {SIGN_IN_PROVIDERS.map(({ id, name, Icon }) =>
+        online ? (
+          <a
+            key={id}
+            href={loginUrlFor(id, next)}
+            onClick={onClick}
+            className={signInButtonClass}
+          >
+            <Icon />
+            Continue with {name}
+          </a>
+        ) : (
+          // Signing in goes to Google or Microsoft and back, so it needs a
+          // connection.
+          <Button
+            key={id}
+            variant="outline"
+            disabled
+            className={signInButtonClass}
+          >
+            <Icon />
+            Continue with {name}
           </Button>
-          <OfflineSignIn />
-        </>
+        ),
       )}
+      {!online && <OfflineSignIn />}
       {note && (
         <p className="text-center text-sm text-muted-foreground">{note}</p>
       )}
@@ -112,7 +138,7 @@ export function OfflineSignIn() {
   )
 }
 
-/** "Not you? Sign out and use another Google account." */
+/** "Not you? Sign out and use another account." */
 export function NotYou() {
   const logout = useLogout()
   return (
@@ -126,7 +152,7 @@ export function NotYou() {
       >
         Sign out
       </button>{' '}
-      and use another Google account.
+      and use another account.
     </p>
   )
 }

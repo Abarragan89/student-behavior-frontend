@@ -12,7 +12,7 @@ import type { Permissions, Space } from './coteachers'
 // (+ → Add co-teacher). The code is a one-time secret. Like a sub link's key
 // (sub.ts), it's after the #, so browsers never send it to a server or a
 // link preview; on arrival it moves to this tab's sessionStorage and off the
-// address bar. It survives the trip to Google and back, since that happens in
+// address bar. It survives the trip to Google (or Microsoft) and back, since that happens in
 // the same tab, and then the page accepts it.
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -23,7 +23,7 @@ const KEEP_MS = 30 * 60 * 1000
 type Saved = {
   code: string
   savedAt: number
-  /** Set just before going to Google: accept without asking on return. */
+  /** Set just before signing in: accept without asking on return. */
   autoAccept: boolean
 }
 
@@ -67,7 +67,7 @@ export function pendingInvite(): Saved | null {
   return read()
 }
 
-/** About to sign in with Google: accept as soon as they're back. */
+/** About to sign in: accept as soon as they're back. */
 export function acceptAfterSignIn() {
   const saved = read()
   if (saved) write({ ...saved, autoAccept: true, savedAt: Date.now() })

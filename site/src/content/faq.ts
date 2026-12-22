@@ -25,7 +25,7 @@ const SCHOOLS_FAQ: FaqGroup = {
       id: 'school-version',
       question: 'Is there a version for a whole school or district?',
       answer: [
-        'Yes, for a school. An administrator names the school, signs in with Google, and gets one join link and QR code to send the staff. Teachers join with their own Google accounts and keep their own classes, lesson plans and conferences.',
+        'Yes, for a school. An administrator names the school, signs in with Google or Microsoft, and gets one join link and QR code to send the staff. Teachers join with their own accounts and keep their own classes, lesson plans and conferences.',
         'Today a school account is the join link, a dashboard of each teacher’s positive and negative marks for the day (where you can open any teacher’s school classes, view only), and a school calendar with email reminders for your whole staff. Schedules, meetings with teachers and report cards are coming. There isn’t a district version yet.',
       ],
       link: { href: '/for-schools', label: 'TeachForFree for schools' },
@@ -34,7 +34,7 @@ const SCHOOLS_FAQ: FaqGroup = {
       id: 'school-join',
       question: 'How do teachers join a school?',
       answer: [
-        'They open the join link (or scan its QR code) and sign in with Google. Someone already using TeachForFree signs in with the same account, and their classes stay theirs. Someone new gets a free account as they sign in.',
+        'They open the join link (or scan its QR code) and sign in with Google or Microsoft. Someone already using TeachForFree signs in with the same account, and their classes stay theirs. Someone new gets a free account as they sign in.',
         'Each class is either the school’s or the teacher’s own. When teachers join, they choose which of their classes are part of the school, and new classes they make are, unless they say otherwise. The administrator can view the school’s classes, with their students, marks and notes, but not change them. A teacher’s own classes, lesson plans and conferences stay private.',
         'If a teacher leaves, the school’s classes stay with the school for 30 days, for the administrator to view or print, and then they’re deleted. The teacher’s own classes go with them.',
         'A teacher is in one school at a time, and can leave from Account → School.',
@@ -101,22 +101,22 @@ export const FAQ_GROUPS: Array<FaqGroup> = [
         question: 'Can I share my class with a co-teacher?',
         answer: [
           'Yes. Tap +, then Add co-teacher, and choose what they can do with your classes, lesson plans and conferences: no access, view only, or edit. You get a link and QR code to send them. It works once and expires after 7 days.',
-          'Your co-teacher signs in with their own Google account. Sharing covers all of your classes, not just one. You can change what they can do, or remove them, on your Account page at any time, and changes take effect right away.',
+          'Your co-teacher signs in with their own Google or Microsoft account. Sharing covers all of your classes, not just one. You can change what they can do, or remove them, on your Account page at any time, and changes take effect right away.',
         ],
       },
       {
         id: 'how-to-sign-up',
         question: 'How do I sign up?',
         answer: [
-          'Tap “Sign in with Google.” Signing in the first time creates your free account, with a class ready for your roster. There’s no separate password.',
-          'You need a Google account. A school Google account works if your school allows it.',
+          'Tap “Sign in,” then “Continue with Google” or “Continue with Microsoft.” Signing in the first time creates your free account, with a class ready for your roster. There’s no separate password.',
+          'You need a Google or Microsoft account. A school account works if your school allows it. Each TeachForFree account signs in one way, the way it was made, so keep using the same one.',
         ],
       },
       {
         id: 'google-classroom',
         question: 'Can I import my class from Google Classroom?',
         answer: [
-          'Yes, if you want to. Connect Google Classroom (it only asks to read your classes and rosters), then pick a class. TeachForFree brings in the class name and each student’s first and last name, never email addresses.',
+          'Yes, if you sign in with Google. Connect Google Classroom (it only asks to read your classes and rosters), then pick a class. TeachForFree brings in the class name and each student’s first and last name, never email addresses.',
           'Importing the same class again adds any new students. It never removes anyone. You can disconnect Google Classroom from your Account page at any time.',
         ],
       },
@@ -298,7 +298,7 @@ export const FAQ_GROUPS: Array<FaqGroup> = [
         id: 'several-devices',
         question: 'Can I use it on my phone and my laptop?',
         answer: [
-          'Yes. Sign in with the same Google account on each one. A mark given on your phone shows up on your laptop within about half a minute.',
+          'Yes. Sign in with the same Google or Microsoft account on each one. A mark given on your phone shows up on your laptop within about half a minute.',
         ],
       },
     ],

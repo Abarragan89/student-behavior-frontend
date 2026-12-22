@@ -18,7 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { meQueryOptions } from '#/lib/auth'
+import { canImportFromGoogle, meQueryOptions } from '#/lib/auth'
 import { useOnline } from '#/lib/online'
 import { OfflineNote } from '#/components/offline-note'
 import { usePwaInstall } from '#/lib/pwa-install'
@@ -80,8 +80,9 @@ function AccountPage() {
           </div>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          You sign in with this Google account. Your name and photo come from
-          Google.
+          {canImportFromGoogle(me)
+            ? 'You sign in with this Google account. Your name and photo come from Google.'
+            : 'You sign in with this Microsoft account. Your name comes from Microsoft.'}
         </CardContent>
       </Card>
 
@@ -157,7 +158,8 @@ function AccountPage() {
 
       {!owner && !admin && (
         <>
-          <ClassroomConnection />
+          {/* Import needs a Google sign-in (see canImportFromGoogle). */}
+          {canImportFromGoogle(me) && <ClassroomConnection />}
           <ArchivedClasses />
           <YourDataSection />
         </>

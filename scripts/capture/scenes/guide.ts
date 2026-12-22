@@ -236,7 +236,7 @@ export const guide: Scene = async (ctx) => {
         figure(login, { width: 250, frame: 'plain' }),
         `<h2>Sign in</h2>` +
           steps([
-            `Go to <b>teachforfree.com</b> and click ${ui('Continue with Google')}. Use your school Google account. The first sign-in creates your free account and your first class.`,
+            `Go to <b>teachforfree.com</b>, click ${ui('Sign in')}, then ${ui('Continue with Google')} or ${ui('Continue with Microsoft')}. Use your school account. The first sign-in creates your free account and your first class.`,
           ]),
       ) +
       `<h2>Find your way around</h2>` +

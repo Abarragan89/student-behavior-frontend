@@ -85,8 +85,8 @@ export function CoteachersSection({ ownerName }: { ownerName: string }) {
             Co-teachers
           </h2>
           <CardDescription>
-            Teachers who can open your classroom with their own Google account.
-            You choose what each one can see or change.
+            Teachers who can open your classroom with their own account. You
+            choose what each one can see or change.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

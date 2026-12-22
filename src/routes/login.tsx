@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { ArrowLeft, CircleAlert, Download } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -9,34 +9,38 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
-import { GoogleIcon } from '#/components/GoogleIcon'
+import { SignInButtons } from '#/components/link-page'
 import { Wordmark } from '#/components/Wordmark'
-import {
-  inviteLoginUrl,
-  joinLoginUrl,
-  loginUrl,
-  schoolStartLoginUrl,
-} from '#/lib/api'
 import { signedInTeacher } from '#/lib/auth'
 import { acceptAfterSignIn, pendingInvite } from '#/lib/invite'
 import { joinAfterSignIn, pendingJoin, pendingSchoolDraft } from '#/lib/school'
 import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
-import { useOnline } from '#/lib/online'
 import { usePwaInstall } from '#/lib/pwa-install'
 import {
   InstallAppDialog,
   useInstallApp,
 } from '#/components/install/install-app'
 
-// Codes the Go backend puts in /login?error=… when Google sign-in fails.
+// Codes the Go backend puts in /login?error=… when signing in fails.
 const errorMessages: Record<string, string> = {
   google_denied: 'Google sign-in was cancelled. Try again when you’re ready.',
-  login_failed:
-    'Something went wrong signing in with Google. Please try again.',
+  microsoft_denied:
+    'Microsoft sign-in was cancelled. Try again when you’re ready. If Microsoft said your school has to approve TeachForFree first, ask your school’s IT team, or continue with Google.',
+  microsoft_unavailable:
+    'Signing in with Microsoft isn’t available yet. Please continue with Google.',
+  // The email belongs to an account that signs in the other way.
+  use_google:
+    'Your email address already has a TeachForFree account, and it signs in with Google. Continue with Google instead.',
+  use_microsoft:
+    'Your email address already has a TeachForFree account, and it signs in with Microsoft. Continue with Microsoft instead.',
+  no_verified_email:
+    'That account didn’t give us an email address we could confirm. Try another account. If it’s your school’s Microsoft account, your school’s IT team may need to confirm its email domain with Microsoft.',
+  login_failed: 'Something went wrong signing in. Please try again.',
   account_conflict:
-    'That email is already linked to a different account. Try another Google account.',
+    'That email is already linked to a different account. Try another account.',
   server_error: 'Something went wrong on our side. Please try again.',
+  rate_limited:
+    'Too many sign-ins from your network just now. Wait a minute, then try again.',
   account_disabled:
     'This account has been turned off. If you think that’s a mistake, email a.barragan.89@gmail.com.',
 }
@@ -57,13 +61,13 @@ export const Route = createFileRoute('/login')({
 
 /**
  * What this tab is holding while signing in, if anything: where to come back
- * to, the login link that does, and what to say.
+ * to, the backend's name for it (?next=), and what to say.
  */
 function pending() {
   if (pendingInvite()) {
     return {
       page: '/invite',
-      href: inviteLoginUrl,
+      next: 'invite',
       onClick: acceptAfterSignIn,
       text: 'Signing in brings you back to your co-teacher invite.',
     } as const
@@ -71,7 +75,7 @@ function pending() {
   if (pendingJoin()) {
     return {
       page: '/join',
-      href: joinLoginUrl,
+      next: 'join',
       onClick: joinAfterSignIn,
       text: 'Signing in brings you back to your school’s join link.',
     } as const
@@ -79,7 +83,7 @@ function pending() {
   if (SCHOOL_SIGNUPS_OPEN && pendingSchoolDraft()) {
     return {
       page: '/school/start',
-      href: schoolStartLoginUrl,
+      next: 'school-start',
       onClick: undefined,
       text: 'Signing in brings you back to starting your school.',
     } as const
@@ -87,16 +91,10 @@ function pending() {
   return null
 }
 
-const googleButtonClass = cn(
-  buttonVariants({ variant: 'outline' }),
-  'h-12 w-full gap-3 rounded-lg border-2 border-border bg-card text-base font-bold text-card-foreground shadow-md',
-)
-
 function LoginPage() {
   const { error } = Route.useSearch()
   // In the installed app, home is this page, so there's nowhere to go back to.
   const { standalone } = usePwaInstall()
-  const online = useOnline()
   // Signing in failed on the way to an invite, a join link or a new school:
   // trying again still comes back to it.
   const held = pending()
@@ -135,30 +133,11 @@ function LoginPage() {
           {held && (
             <p className="text-center text-sm font-medium">{held.text}</p>
           )}
-          {online ? (
-            <a
-              href={held?.href ?? loginUrl}
-              onClick={held?.onClick}
-              className={googleButtonClass}
-            >
-              <GoogleIcon />
-              Continue with Google
-            </a>
-          ) : (
-            // Signing in goes to Google and back, so it needs a connection.
-            <>
-              <Button variant="outline" disabled className={googleButtonClass}>
-                <GoogleIcon />
-                Continue with Google
-              </Button>
-              <p
-                role="status"
-                className="text-center text-sm text-muted-foreground"
-              >
-                You’re offline. Connect to the internet to sign in.
-              </p>
-            </>
-          )}
+          <SignInButtons
+            next={held?.next}
+            onClick={held?.onClick}
+            note={null}
+          />
         </CardContent>
       </Card>
 

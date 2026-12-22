@@ -44,7 +44,7 @@ export function Glyph({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 const SIGN_IN_NOTE = (
-  <>Then open TeachForFree from your Home Screen and sign in with Google.</>
+  <>Then open TeachForFree from your Home Screen and sign in.</>
 )
 
 const IOS_ADD_STEP: GuideStep = {
