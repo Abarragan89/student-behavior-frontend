@@ -69,7 +69,7 @@ export function SignOutDialog({
               'This signs you out right away on every phone, tablet and computer, this one included, and stops reminders on all of them. A device that saved your class list erases it the next time it goes online. '}
             {unsent > 0
               ? `${describeUnsent(changes)} ${unsent === 1 ? 'hasn’t' : 'haven’t'} been saved yet. Signing out now deletes ${unsent === 1 ? 'it' : 'them'}. To keep ${unsent === 1 ? 'it' : 'them'}, connect to the internet and wait a moment first.`
-              : 'You’ll need to sign in with Google again to see your classes.'}
+              : 'You’ll need to sign in again to see your classes.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

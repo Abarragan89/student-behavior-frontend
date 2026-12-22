@@ -33,7 +33,7 @@ import { HELD_CLASS_DAYS } from '#/lib/school'
 /**
  * Add someone to the staff list, or edit them: name, email, title,
  * department, and which groups they're in. The email of someone who uses the
- * app comes from their Google account, so it's fixed.
+ * app comes from their Google or Microsoft account, so it's fixed.
  */
 export function PersonDialog({
   open,
@@ -178,7 +178,7 @@ function PersonForm({
         />
         <p id={`${id}-email-about`} className="text-sm text-muted-foreground">
           {emailLocked
-            ? 'From their Google account, since they use TeachForFree.'
+            ? 'From the account they sign in with, since they use TeachForFree.'
             : email !== '' && !emailOk
               ? 'Enter one email address, like ana@school.org.'
               : 'Reminders go here.'}

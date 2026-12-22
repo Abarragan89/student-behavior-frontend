@@ -398,7 +398,7 @@ export function setMySchool(
 
 // ---------- Kept in this tab while signing in ----------
 //
-// Both survive the trip to Google and back (the same tab) and nothing else:
+// Both survive the trip to Google (or Microsoft) and back (the same tab) and nothing else:
 // sessionStorage, 30 minutes, like a co-teacher invite (invite.ts). The join
 // code is a secret, so it's moved off the address bar on arrival.
 
@@ -448,7 +448,7 @@ const JOIN_KEY = 'tff:school-join'
 type KeptJoin = {
   code: string
   savedAt: number
-  /** Set just before going to Google: join without asking on return. */
+  /** Set just before signing in: join without asking on return. */
   autoAccept: boolean
 }
 
@@ -466,7 +466,7 @@ export function pendingJoin() {
   return readKept<KeptJoin>(JOIN_KEY, (v) => typeof v.code === 'string')
 }
 
-/** About to sign in with Google: join as soon as they're back. */
+/** About to sign in: join as soon as they're back. */
 export function joinAfterSignIn() {
   const saved = pendingJoin()
   if (saved) keep(JOIN_KEY, { ...saved, autoAccept: true, savedAt: Date.now() })
@@ -545,7 +545,7 @@ export function staffMessage({
     `I set up ${schoolName} on TeachForFree, a free app for behavior tracking, lesson plans and parent conferences. Please join our school:`,
     '',
     `1. Open this link: ${url}`,
-    '2. Sign in with your school Google account.',
+    '2. Sign in with your school Google or Microsoft account.',
     '',
     'Already using TeachForFree? Sign in with the same account and keep everything you have. You choose which of your classes are part of the school, and new classes you make are. I can view the school’s classes, with their marks and notes, but not change them. Your own classes, lesson plans and conferences stay private.',
     '',

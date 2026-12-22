@@ -38,6 +38,8 @@ export function connectNotice(
     missing_permissions:
       'TeachForFree needs to see your classes and rosters. Try again and keep those boxes checked on Google’s page.',
     signed_out: 'Your session ended partway through. Please try again.',
+    needs_google:
+      'Importing from Google Classroom needs an account that signs in with Google.',
     server_error: 'Something went wrong on our side. Please try again.',
   }
   return {

@@ -8,6 +8,7 @@ import {
 } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { canImportFromGoogle } from '#/lib/auth'
 import type { Me } from '#/lib/auth'
 import CreateClassForm from '#/components/forms/create-class-form'
 import { AddStudentsPanel } from '#/components/add-students-panel'
@@ -104,7 +105,7 @@ export function CreateDialogsProvider({
           <AddStudentsPanel
             me={me}
             classroom={classroom}
-            google={!acting}
+            google={!acting && canImportFromGoogle(me)}
             notice={notice}
             onDismissNotice={() => setNotice(null)}
             onAdded={() => {

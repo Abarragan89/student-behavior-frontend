@@ -26,9 +26,9 @@ import {
   NotYou,
   Problem,
   ProblemText,
-  SignInWithGoogle,
+  SignInButtons,
 } from '#/components/link-page'
-import { ApiError, joinLoginUrl } from '#/lib/api'
+import { ApiError } from '#/lib/api'
 import { meQueryOptions } from '#/lib/auth'
 import { useOnline } from '#/lib/online'
 import {
@@ -45,7 +45,7 @@ import {
 import type { JoinPreview } from '#/lib/school'
 
 // /join#<code>: a school's join link, sent by its administrator. Which school
-// and who runs it, then "Continue with Google". Google brings you back here
+// and who runs it, then "Continue with Google" (or Microsoft), which brings you back here
 // (the backend's ?next=join), and you join. Outside _authed: you may not have
 // an account yet.
 export const Route = createFileRoute('/join')({
@@ -143,7 +143,7 @@ function Join({ code, autoAccept }: { code: string; autoAccept: boolean }) {
             auto={autoAccept}
           />
         ) : (
-          <SignInWithGoogle href={joinLoginUrl} onClick={joinAfterSignIn} />
+          <SignInButtons next="join" onClick={joinAfterSignIn} />
         )}
       </CardContent>
     </>
@@ -179,7 +179,7 @@ function WhatJoiningMeans() {
 
 /**
  * Signed in: one tap to join as this account, or at once when they just came
- * back from Google to do exactly that.
+ * back from signing in to do exactly that.
  */
 function Accept({
   code,
@@ -222,7 +222,7 @@ function Accept({
     },
   })
 
-  // Back from Google: join once, without asking again.
+  // Back from signing in: join once, without asking again.
   const started = useRef(false)
   useEffect(() => {
     if (!auto || started.current || !online) return

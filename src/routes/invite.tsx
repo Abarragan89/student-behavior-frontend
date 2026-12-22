@@ -19,9 +19,9 @@ import {
   NotYou,
   Problem,
   ProblemText,
-  SignInWithGoogle,
+  SignInButtons,
 } from '#/components/link-page'
-import { ApiError, inviteLoginUrl } from '#/lib/api'
+import { ApiError } from '#/lib/api'
 import { meQueryOptions } from '#/lib/auth'
 import { FEATURES, levelOf } from '#/lib/coteachers'
 import type { Permissions } from '#/lib/coteachers'
@@ -39,7 +39,7 @@ import { useSwitchSpace } from '#/lib/workspace'
 
 // /invite#<code>: a teacher invited you to co-teach (src/lib/invite.ts). The
 // sign-in page for that invite: who sent it and what it gives, then
-// "Continue with Google". Google brings you back here (the backend's
+// "Continue with Google" (or Microsoft), which brings you back here (the backend's
 // ?next=invite), and the invite is accepted. Outside _authed: you may not
 // have an account yet.
 export const Route = createFileRoute('/invite')({
@@ -138,7 +138,7 @@ function Invite({ code, autoAccept }: { code: string; autoAccept: boolean }) {
             auto={autoAccept}
           />
         ) : (
-          <SignInWithGoogle href={inviteLoginUrl} onClick={acceptAfterSignIn} />
+          <SignInButtons next="invite" onClick={acceptAfterSignIn} />
         )}
       </CardContent>
     </>
@@ -147,7 +147,7 @@ function Invite({ code, autoAccept }: { code: string; autoAccept: boolean }) {
 
 /**
  * Signed in: one tap to accept as this account, or at once when they just
- * came back from Google to do exactly that.
+ * came back from signing in to do exactly that.
  */
 function Accept({
   code,
@@ -179,7 +179,7 @@ function Accept({
     },
   })
 
-  // Back from Google: accept once, without asking again.
+  // Back from signing in: accept once, without asking again.
   const started = useRef(false)
   useEffect(() => {
     if (!auto || started.current || !online) return
@@ -197,7 +197,7 @@ function Accept({
       return (
         <ProblemText
           title="This is your own invite"
-          text="Send the link or QR code to your co-teacher. They sign in with their own Google account."
+          text="Send the link or QR code to your co-teacher. They sign in with their own account."
           action={
             <Link
               to="/classes"

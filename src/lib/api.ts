@@ -8,16 +8,25 @@ import { currentSpace } from './space-state'
 
 export const API_URL = import.meta.env.VITE_API_URL
 
-export const loginUrl = `${API_URL}/auth/google/login`
+/** The ways to sign in. An account has exactly one: the one it was made with. */
+export type SignInProvider = 'google' | 'microsoft'
 
-/** Signs in, then comes back to the co-teacher invite page (/invite). */
-export const inviteLoginUrl = `${loginUrl}?next=invite`
+/**
+ * Pages a sign-in can come back to, besides Classes: a co-teacher invite
+ * (/invite), a school's join link (/join), starting a school (/school/start).
+ * The backend has the same fixed list.
+ */
+export type AfterSignIn = 'invite' | 'join' | 'school-start'
 
-/** Signs in, then comes back to a school's join link (/join). */
-export const joinLoginUrl = `${loginUrl}?next=join`
-
-/** Signs in, then comes back to starting a school (/school/start). */
-export const schoolStartLoginUrl = `${loginUrl}?next=school-start`
+/**
+ * Where the browser goes to sign in with `provider` (a page navigation to
+ * Google or Microsoft and back, not a fetch). It comes back to Classes, or to
+ * `next`.
+ */
+export function loginUrlFor(provider: SignInProvider, next?: AfterSignIn) {
+  const url = `${API_URL}/auth/${provider}/login`
+  return next ? `${url}?next=${next}` : url
+}
 
 /** The header naming the owner whose space a co-teacher is working in. */
 export const ACTING_FOR_HEADER = 'X-Acting-For'
@@ -29,7 +38,7 @@ export const ACTING_FOR_HEADER = 'X-Acting-For'
  */
 export type ApiOptions = { timeoutMs?: number; space?: string | null }
 
-// Starts "Connect Google Classroom". Like loginUrl, the browser goes here
+// Starts "Connect Google Classroom". Like loginUrlFor, the browser goes here
 // (it's a page navigation to Google and back, not a fetch).
 export const classroomConnectUrl = `${API_URL}/auth/google/classroom/connect`
 

@@ -12,7 +12,6 @@ import { CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { GoogleIcon } from '#/components/GoogleIcon'
 import { OfflineNote } from '#/components/offline-note'
 import {
   LinkPage,
@@ -22,9 +21,11 @@ import {
   OfflineSignIn,
   Problem,
   ProblemText,
-  googleButtonClass,
+  SIGN_IN_PROVIDERS,
+  signInButtonClass,
 } from '#/components/link-page'
-import { ApiError, schoolStartLoginUrl } from '#/lib/api'
+import { ApiError, loginUrlFor } from '#/lib/api'
+import type { SignInProvider } from '#/lib/api'
 import { meQueryOptions } from '#/lib/auth'
 import type { Me } from '#/lib/auth'
 import { useOnline } from '#/lib/online'
@@ -42,7 +43,7 @@ import type { SchoolDraft } from '#/lib/school'
 import { SCHOOL_SIGNUPS_OPEN } from '#/lib/school-signups'
 
 // /school/start: an administrator starts a school. The school's name comes
-// first, then Google sign-in (the name waits in this tab), then one tap to
+// first, then signing in (the name waits in this tab), then one tap to
 // create it. They land on /school with the join link to send their staff.
 // Outside _authed: they may not have an account yet. The marketing page
 // /for-schools links here.
@@ -159,7 +160,9 @@ function StartForm({
   })
   const busy = create.isPending || create.isSuccess
 
-  function submit() {
+  // Signed out, `provider` is the button pressed (Enter in a field picks
+  // the first, Google).
+  function submit(provider: SignInProvider = 'google') {
     if (!valid || busy) return
     if (me) {
       create.mutate()
@@ -167,7 +170,7 @@ function StartForm({
     }
     // Signed out: keep the name in this tab, sign in, and come back here.
     keepSchoolDraft({ name: trimmed, staff_estimate: staffNumber })
-    window.location.assign(schoolStartLoginUrl)
+    window.location.assign(loginUrlFor(provider, 'school-start'))
   }
 
   const fresh = me && draft
@@ -179,7 +182,7 @@ function StartForm({
       >
         {me
           ? `You’ll be its administrator, signed in as ${me.teacher.email}.`
-          : 'Name your school, then sign in with Google. You’ll be its administrator, and you’ll get a link to send your staff.'}
+          : 'Name your school, then sign in with Google or Microsoft. You’ll be its administrator, and you’ll get a link to send your staff.'}
       </LinkPageHeader>
       {me && (
         // Starting a school turns this account into an administrator's: say
@@ -188,7 +191,7 @@ function StartForm({
           <p className="rounded-lg bg-muted px-3 py-2 text-sm">
             This account becomes your school’s administrator account. It opens
             on your school’s dashboard, without Classes or Lesson Plans. Teach
-            too? Keep your classes on another Google account.
+            too? Keep your classes on another account.
           </p>
         </CardContent>
       )}
@@ -197,7 +200,8 @@ function StartForm({
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
-            submit()
+            const by = e.nativeEvent.submitter?.getAttribute('value')
+            submit(by === 'microsoft' ? 'microsoft' : 'google')
           }}
           className="flex flex-col gap-5"
         >
@@ -283,15 +287,19 @@ function StartForm({
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={!valid || !online}
-                className={googleButtonClass}
-              >
-                <GoogleIcon />
-                Continue with Google
-              </Button>
+              {SIGN_IN_PROVIDERS.map((provider) => (
+                <Button
+                  key={provider.id}
+                  type="submit"
+                  value={provider.id}
+                  variant="outline"
+                  disabled={!valid || !online}
+                  className={signInButtonClass}
+                >
+                  <provider.Icon />
+                  Continue with {provider.name}
+                </Button>
+              ))}
               {!online && <OfflineSignIn />}
             </div>
           )}

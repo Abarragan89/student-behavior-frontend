@@ -7,6 +7,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ApiError, apiFetch, apiPost } from './api'
+import type { SignInProvider } from './api'
 import type { Space } from './coteachers'
 import type { SchoolMembership } from './school'
 import { SHARED_STALE_MS } from './freshness'
@@ -64,6 +65,9 @@ export type Me = {
     // Their Google profile photo. Not sent by the backend yet; the avatar
     // shows initials until it is.
     picture_url?: string | null
+    // How they sign in (missing in a copy saved before Microsoft sign-in
+    // existed, when it was always Google).
+    sign_in?: SignInProvider
   }
   classrooms: Array<ClassroomTab>
   // The open classroom, the one on screen. Null for a co-teacher who can't
@@ -100,6 +104,19 @@ export const meQueryOptions = queryOptions({
   // Classes and rosters change on the teacher's other devices too.
   staleTime: SHARED_STALE_MS,
 })
+
+/** How the signed-in teacher signs in: Google unless their account is Microsoft's. */
+export function signInProvider(me: Me): SignInProvider {
+  return me.teacher.sign_in ?? 'google'
+}
+
+/**
+ * Google Classroom import works only for a teacher who signs in with Google:
+ * the backend checks the Classroom grant comes from that same Google account.
+ */
+export function canImportFromGoogle(me: Me) {
+  return signInProvider(me) === 'google'
+}
 
 // data: Me = logged in, null = logged out, undefined = still checking.
 export function useMe() {

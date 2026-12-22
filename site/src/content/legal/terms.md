@@ -26,8 +26,8 @@ By signing in or otherwise using TeachForFree, including opening a substitute li
 
 ## Your account
 
-- You sign in with your Google account. Google's own terms and privacy policy apply to that account.
-- Keep your Google account secure. We recommend turning on 2-step verification.
+- You sign in with your Google account or your Microsoft account. That company's own terms and privacy policy apply to that account.
+- Keep that account secure. We recommend turning on 2-step verification.
 - You're responsible for what happens in your TeachForFree account. Accounts are for one person, so please don't share yours.
 - Sign out when you're done on a shared or school computer.
 - If you think someone else has used your account, email us right away at [a.barragan.89@gmail.com](mailto:a.barragan.89@gmail.com).

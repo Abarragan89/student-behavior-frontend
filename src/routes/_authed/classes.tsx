@@ -41,7 +41,7 @@ import {
   classroomStatusQueryOptions,
   validateClassroomResult,
 } from '#/lib/classroom'
-import { meQueryOptions } from '#/lib/auth'
+import { canImportFromGoogle, meQueryOptions } from '#/lib/auth'
 import type { Me, OpenClassroom, Student } from '#/lib/auth'
 import { markTypesQueryOptions } from '#/lib/marks'
 import {
@@ -65,9 +65,8 @@ export const Route = createFileRoute('/_authed/classes')({
   loader: ({ context }) => {
     if (!mayLoad(context.queryClient, 'classes')) return
     void context.queryClient.query(markTypesQueryOptions).catch(() => null)
-    const classroomId = context.queryClient.getQueryData(
-      meQueryOptions.queryKey,
-    )?.classroom?.id
+    const me = context.queryClient.getQueryData(meQueryOptions.queryKey)
+    const classroomId = me?.classroom?.id
     // Assignments are shared on their own: a co-teacher may have Classes
     // but not them.
     if (classroomId && mayLoad(context.queryClient, 'assignments')) {
@@ -75,8 +74,9 @@ export const Route = createFileRoute('/_authed/classes')({
         .query(assignmentsQueryOptions(classroomId))
         .catch(() => null)
     }
-    // Google Classroom is the owner's own account: not in someone's space.
-    if (currentSpace()) return
+    // Google Classroom is the owner's own account: not in someone's space,
+    // and only for an account that signs in with Google.
+    if (currentSpace() || (me && !canImportFromGoogle(me))) return
     void context.queryClient
       .query({ ...classroomStatusQueryOptions, retry: false })
       .catch(() => null)

@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
 description: 'How TeachForFree handles teacher and student information: what we collect, how we protect it, Google Classroom data, and how to delete it.'
-updated: 2026-12-12
+updated: 2026-12-22
 # Open items. YAML comments never reach the page, and they don't trip the
 # "[TODO" draft guard in LegalLayout.astro, so the site still deploys.
 # Full list: docs/compliance/remaining-checklist.md.
@@ -67,16 +67,20 @@ This policy covers the TeachForFree website, the installed app (the version you 
 
 ### Your teacher account
 
-You sign in with your Google account. We ask Google only for basic sign-in information (the "openid," "email," and "profile" permissions), and we store:
+You sign in with your Google account or your Microsoft account. We ask only for basic sign-in information (the "openid," "email," and "profile" permissions), and we store:
 
-- your name and email address, which we update from Google each time you sign in
-- Google's ID for your account, so we recognize you next time
+- your name and email address, which we update from Google or Microsoft each time you sign in
+- Google's ID for your account, or for a Microsoft account, Microsoft's IDs for your account and for the school or organization it belongs to, so we recognize you next time
 - your account type (teacher or administrator) and when you joined
 - the last day you used TeachForFree, so we know which accounts aren't used any more
 - when you told us your school allows you to use TeachForFree with your students, if you did
 - when you asked to delete your account, if you did, and when we last warned you it would be deleted for not being used
 
-We never see your Google password, and we don't store your Google profile photo.
+For a school or work Microsoft account, Microsoft also tells us whether your school or organization owns your email address's domain. We use that only to check the address is really yours, and don't store it.
+
+An account signs in one way: the way it was made. If your email address already has an account that signs in with Google, signing in with Microsoft doesn't open it, and the other way round.
+
+We never see your Google or Microsoft password, and we don't store your profile photo.
 
 ### Your classes and students
 
@@ -158,14 +162,14 @@ We don't use your information or your students' information for advertising or m
 
 ### What we get from Google
 
-**Signing in.** Google gives us your name, email address, and Google account ID, as described above.
+**Signing in.** If you sign in with Google, Google gives us your name, email address, and Google account ID, as described above.
 
 **Connecting Google Classroom.** This is a separate, optional step with its own Google consent screen. We ask for two read-only permissions:
 
 - `classroom.courses.readonly`: to see the list of classes you teach
 - `classroom.rosters.readonly`: to see the students in those classes
 
-This step also uses basic sign-in permission so we can confirm it's the same Google account you sign in with. If a different Google account grants access, we cancel that access right away and keep nothing from it.
+This step also uses basic sign-in permission so we can confirm it's the same Google account you sign in with. If a different Google account grants access, we cancel that access right away and keep nothing from it. So it's only offered if you sign in with Google.
 
 We don't ask for student email addresses, coursework, grades, or anything else in Google Classroom, and TeachForFree can't change anything in your Google Classroom.
 
@@ -305,7 +309,7 @@ We use only the cookies needed to sign you in. We don't use advertising or analy
 
 Our server sets these cookies. Scripts on the page can't read them, and browsers send them only over secure (HTTPS) connections. We store only a scrambled (hashed) copy of your refresh token. Each one works only once, and signing out ends the session on our side too.
 
-Cloudflare, which protects our site, may set its own security cookies, such as `__cf_bm` or `cf_clearance`, to tell people apart from bots. Google sets its own cookies on its sign-in pages, under Google's privacy policy.
+Cloudflare, which protects our site, may set its own security cookies, such as `__cf_bm` or `cf_clearance`, to tell people apart from bots. Google and Microsoft set their own cookies on their sign-in pages, under their own privacy policies.
 
 ## Who we share information with
 
@@ -313,6 +317,7 @@ We share information only with service providers that help us run TeachForFree. 
 
 - **Cloudflare** delivers the site and protects it from attacks. All traffic between your device and TeachForFree passes through Cloudflare.
 - **Google** provides sign-in, and Google Classroom if you connect it.
+- **Microsoft** provides sign-in, if you sign in with a Microsoft account.
 - **Hetzner** runs the server for the app, our database, and the rate-limit counters, on servers in the United States. Encrypted information stays encrypted there.
 - **Resend** sends school calendar emails: invites, changes, cancellations, and reminders. For each email it gets the person's email address, their first name, the school's name, and the event's title, date, time, location, and notes, and it keeps delivery records under its own policy. It also sends emails about your own account: that it will be deleted because it hasn't been used, or because you asked. For those it gets your email address and first name.
 - **Apple, Google, Mozilla, and Microsoft** deliver notifications to devices that have them turned on, through the push service of that device's browser. Each reminder is encrypted for your device before it leaves our server, so they can't read it. They see only that a message is going to that device.
@@ -342,7 +347,7 @@ We never sell or rent personal information, and we never share it with advertise
 
 No system is perfectly secure. If we learn of a breach that affects your information, we'll tell you promptly, as the law requires. If student information is involved, we'll tell the school too.
 
-You can help: turn on 2-step verification for your Google account, sign out on shared computers (or sign out everywhere from your Account page if you forget), share a substitute link only with the substitute, and send conference notices home with each family.
+You can help: turn on 2-step verification for your Google or Microsoft account, sign out on shared computers (or sign out everywhere from your Account page if you forget), share a substitute link only with the substitute, and send conference notices home with each family.
 
 If an account is misused, we can turn it off: it can't sign in, every session ends at once, and its substitute links and conference codes stop working.
 

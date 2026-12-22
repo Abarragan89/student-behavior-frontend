@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FieldSeparator } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
+import { canImportFromGoogle } from '#/lib/auth'
 import type { Me, OpenClassroom } from '#/lib/auth'
 import { classroomStatusQueryOptions } from '#/lib/classroom'
 import { needsSchoolPermission } from '#/lib/school-permission'
@@ -19,6 +20,8 @@ import {
  * The Add Students dialog's content: type names in, or bring a class in from
  * Google Classroom underneath (or connect it first). A co-teacher in another
  * teacher's space types names only: Google Classroom is the owner's account.
+ * So does a teacher who signs in with Microsoft: import checks the Google
+ * account is the one they sign in with, and they have none.
  * Before the first student in a class of their own, the teacher confirms
  * their school allows it.
  */
@@ -64,7 +67,17 @@ export function AddStudentsPanel({
   const onNeedPermission = () => setAsked(true)
 
   if (!google) {
-    return <AddStudentsForm classroomId={classroom.id} onSuccess={onAdded} />
+    return (
+      <div className="flex flex-col gap-4">
+        <AddStudentsForm classroomId={classroom.id} onSuccess={onAdded} />
+        {!me.acting_for && !canImportFromGoogle(me) && (
+          <p className="text-sm text-muted-foreground">
+            Importing from Google Classroom needs an account that signs in with
+            Google. You can paste a class list above instead.
+          </p>
+        )}
+      </div>
+    )
   }
 
   return (
