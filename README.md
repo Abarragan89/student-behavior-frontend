@@ -40,6 +40,10 @@ docker build --build-arg VITE_API_URL=https://api.example.com -t tff .
 
 Nobody can start or join a school until the school side is finished. The switch, and how to turn it back on: [docs/school-signups.md](docs/school-signups.md).
 
+## Workarounds to remove later
+
+- `src/lib/ios-viewport.ts`: in the installed iPhone app, a WebKit bug can leave the viewport stale after the keyboard or a return to the app, so the phone bottom bar floats mid-page. Remove once iOS fixes it.
+
 ## Checks
 
 ```bash
